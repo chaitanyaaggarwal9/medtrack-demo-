@@ -22,6 +22,10 @@ import {
 
 const ORIGIN = 'https://medtrack.example';
 
+/** The ids in a list response. */
+const idsOf = async (res: Response) =>
+  ((await res.json()) as { id: string }[]).map((row) => row.id);
+
 beforeEach(() => vi.stubEnv('SESSION_SECRET', TEST_SECRET));
 afterEach(() => vi.unstubAllEnvs());
 
@@ -58,14 +62,14 @@ function setup() {
 describe('two signed-in users', () => {
   it('each user lists only their own medicines', async () => {
     const { medicines, send } = setup();
-    const a = await readBody(
+    const a = await idsOf(
       await send(medicines, await cookieFor(USER_A), 'GET', '/api/medicines'),
     );
-    const b = await readBody(
+    const b = await idsOf(
       await send(medicines, await cookieFor(USER_B), 'GET', '/api/medicines'),
     );
-    expect(a.map((m: { id: string }) => m.id)).toEqual([MED_A]);
-    expect(b.map((m: { id: string }) => m.id)).toEqual([MED_B]);
+    expect(a).toEqual([MED_A]);
+    expect(b).toEqual([MED_B]);
   });
 
   it("A cannot read, change or delete B's medicine: 404, B's data unchanged", async () => {
@@ -110,10 +114,10 @@ describe('two signed-in users', () => {
 
     // B still has their tick.
     const asB = await cookieFor(USER_B);
-    const bList = await readBody(
+    const bList = await idsOf(
       await send(doseLogs, asB, 'GET', '/api/dose-logs?date=2026-11-21'),
     );
-    expect(bList.map((l: { id: string }) => l.id)).toEqual([LOG_B]);
+    expect(bList).toEqual([LOG_B]);
   });
 
   it('signed out: every route is 401 and nothing changes', async () => {
@@ -142,10 +146,10 @@ describe('two signed-in users', () => {
       const res = await send(handler, null, method, path, body);
       expect(res.status, `${method} ${path}`).toBe(401);
     }
-    const a = await readBody(
+    const a = await idsOf(
       await send(medicines, await cookieFor(USER_A), 'GET', '/api/medicines'),
     );
-    expect(a).toHaveLength(1);
+    expect(a).toEqual([MED_A]);
   });
 
   it('a forged cookie for B (wrong secret) does not work', async () => {
