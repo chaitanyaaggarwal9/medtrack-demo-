@@ -87,8 +87,10 @@
 - Tests: 129 + 5 real-database tests; lint, typecheck, build pass
 - [ ] Add DEMO_USER_ID=a0000000-0000-4000-8000-000000000001 to my .env (I type it)
 - [ ] Try it: NPM SCRIPTS > dev:api, open http://localhost:8888/app
-- [ ] PR into dev reviewed and merged
+- [x] PR #19 into dev merged 21 Nov 2026 (Claude as stand-in buddy); dev deploy green
 - [ ] GitHub > development environment: real DATABASE_URL secret + DEMO_USER_ID variable
+- [x] Week 5 released: PR #20 (dev -> test, staging db:migrate done) and PR #21 (test -> main) merged 27 Nov 2026
+- [x] Production run "Merge pull request #21" approved; deploy green, db:migrate done (production has the Week 5 tables)
 - Do NOT release to test/main until sign-in exists (anyone could edit the demo data).
   Keep DEMO_USER_ID EMPTY in staging and production: then their API refuses requests.
 - Security review (21 Nov 2026): nothing high/medium. Fixed: db:migrate fails on a wrong
