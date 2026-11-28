@@ -4,16 +4,16 @@ import { TextLink } from '../components/ui/TextLink.tsx';
 export default function AboutPage() {
   return (
     <AppShell title="About">
-      <h1 className="text-3xl font-bold sm:text-5xl">About MedTrack Demo</h1>
+      <h1 className="text-3xl font-bold sm:text-5xl">About MedTrack</h1>
 
       <section aria-labelledby="what-heading" className="mt-8">
         <h2 id="what-heading" className="text-xl font-semibold">
           What the app is
         </h2>
         <p className="mt-2 text-quiet">
-          MedTrack Demo helps adults who take several medicines a day tick off
-          each dose and see at a glance what is still to take. It only shows
-          what you typed in. It never suggests or calculates a dose.
+          MedTrack helps adults who take several medicines a day tick off each
+          dose and see at a glance what is still to take. It only shows what you
+          typed in. It never suggests or calculates a dose.
         </p>
       </section>
 
@@ -42,9 +42,9 @@ export default function AboutPage() {
           Disclaimer
         </h2>
         <p className="mt-2 text-quiet">
-          MedTrack Demo does not diagnose, give medical advice or tell you what
-          to take. Always follow your doctor or pharmacist. In an emergency,
-          call your local emergency number.
+          MedTrack does not diagnose, give medical advice or tell you what to
+          take. Always follow your doctor or pharmacist. In an emergency, call
+          your local emergency number.
         </p>
       </section>
 

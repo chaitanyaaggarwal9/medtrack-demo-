@@ -59,9 +59,14 @@ a filled dot (taken) and an open dot (to take), each with its dose line.
       page change close it), footer (disclaimer + About link), per-page
       <title> (React 19), favicon.svg, apple-touch-icon, meta description,
       Open Graph image (public/og-image.png), styled 404 (NotFoundPage).
-      Header says "MedTrack". Still waiting for OK to rename the two tested
-      h1s ("MedTrack Demo", "About MedTrack Demo").
-- [ ] Phase 4: home page around the folding day
+      Header says "MedTrack".
+- [x] Phase 4: home page. Headline h1, short plain intro, one call to
+      action (Get started) + About link, DayPreview illustration (made-up
+      demo medicines) whose finished morning folds into one line ~1 s after
+      load (the site's one orchestrated motion; already folded when reduce
+      motion is on). "Does / never does" section. Removed claims about the
+      overdue note and weekly view (not built). h1s renamed with OK:
+      home = headline, About = "About MedTrack".
 - [ ] Phase 5: app pages one by one (Today: timeline, parts of the day,
       folding, "now" line; My medicines; form)
 - [ ] Phase 6: polish and proof

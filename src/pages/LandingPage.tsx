@@ -1,56 +1,80 @@
+import { Check, Minus } from 'lucide-react';
 import AppShell from '../components/AppShell.tsx';
+import DayPreview from '../components/DayPreview.tsx';
 import { ButtonLink } from '../components/ui/Button.tsx';
 import { TextLink } from '../components/ui/TextLink.tsx';
 
-const APP_NAME = 'MedTrack Demo';
+const DOES = [
+  'Lists your doses for today in time order, from morning to night.',
+  'Lets you tick each dose as you take it, and shows the time you ticked it.',
+  'Lets you undo a tick if you tap by mistake.',
+  'Shows how many doses are still to take.',
+];
 
-const features = [
-  {
-    title: "Today's checklist",
-    text: 'Tick each dose when you take it and see what is still to take, in time order.',
-  },
-  {
-    title: 'Gentle overdue note',
-    text: 'A calm message on the page when a dose time has passed and it is not ticked yet.',
-  },
-  {
-    title: 'Weekly view',
-    text: 'A simple chart of doses taken compared with doses planned over the last 7 days.',
-  },
+const NEVER = [
+  'Suggest, calculate or check a dose. It only shows what you typed.',
+  'Diagnose anything or give medical advice.',
+  'Hold real health data. Everything here is made up for learning.',
 ];
 
 export default function LandingPage() {
   return (
     <AppShell width="wide">
-      <section className="mx-auto max-w-3xl pb-12 text-center">
-        <h1 className="text-4xl font-bold sm:text-5xl">{APP_NAME}</h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-quiet">
-          Helps adults who take several medicines a day tick off each dose and
-          see at a glance what is still to take.
-        </p>
-        <ButtonLink to="/app" className="mt-8">
-          Get started
-        </ButtonLink>
-        <p className="mt-4">
-          <TextLink to="/about">About this app</TextLink>
-        </p>
+      <section className="grid items-center gap-x-16 gap-y-12 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div>
+          <h1 className="max-w-[16ch] text-3xl font-bold sm:text-5xl">
+            Know what you&apos;ve taken today, and what&apos;s still to take.
+          </h1>
+          <p className="mt-6 max-w-prose text-lg text-quiet sm:text-xl">
+            MedTrack is a simple daily checklist for people who take several
+            medicines a day. Tick each dose as you take it. Undo it if you tap
+            by mistake.
+          </p>
+          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <ButtonLink to="/app">Get started</ButtonLink>
+            <TextLink to="/about">About this app</TextLink>
+          </div>
+        </div>
+        <DayPreview />
       </section>
 
-      <section aria-labelledby="features-heading">
-        <h2 id="features-heading" className="sr-only">
-          Features
+      <section
+        aria-labelledby="promise-heading"
+        className="mt-24 border-t border-hairline pt-12"
+      >
+        <h2 id="promise-heading" className="text-2xl font-bold">
+          What MedTrack does, and what it never does
         </h2>
-        <ul className="grid gap-6 sm:grid-cols-3">
-          {features.map((feature) => (
-            <li
-              key={feature.title}
-              className="rounded-panel border border-hairline bg-surface p-6"
-            >
-              <h3 className="text-lg font-semibold">{feature.title}</h3>
-              <p className="mt-2 text-quiet">{feature.text}</p>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-2">
+          <div>
+            <h3 className="text-xl font-bold">It does</h3>
+            <ul className="mt-4 space-y-3">
+              {DOES.map((text) => (
+                <li key={text} className="flex gap-3">
+                  <Check
+                    aria-hidden="true"
+                    className="mt-1 size-5 shrink-0 text-taken"
+                  />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-xl font-bold">It never does</h3>
+            <ul className="mt-4 space-y-3">
+              {NEVER.map((text) => (
+                <li key={text} className="flex gap-3">
+                  <Minus
+                    aria-hidden="true"
+                    className="mt-1 size-5 shrink-0 text-quiet"
+                  />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </section>
     </AppShell>
   );

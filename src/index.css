@@ -142,3 +142,46 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Home page: the one orchestrated moment. The finished morning folds into
+ * a single line. The folded state is the default; the movement only runs
+ * when the user has not asked for reduced motion.
+ */
+.mt-fold-rows {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mt-fold-rows {
+    animation: mt-fold 450ms var(--ease-calm) 1200ms both;
+  }
+
+  .mt-fold-summary {
+    animation: mt-appear var(--duration-calm) var(--ease-calm) 1550ms both;
+  }
+}
+
+@keyframes mt-fold {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes mt-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
