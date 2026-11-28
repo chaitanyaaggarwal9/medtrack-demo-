@@ -137,7 +137,7 @@ export default function TodayPage({
   }
 
   return (
-    <AppShell>
+    <AppShell title={"Today's checklist"}>
       <PageHeader
         title={"Today's checklist"}
         description={

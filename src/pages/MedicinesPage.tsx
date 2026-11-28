@@ -68,7 +68,7 @@ export default function MedicinesPage() {
   }
 
   return (
-    <AppShell>
+    <AppShell title="My medicines">
       <PageHeader
         titleId="medicines-heading"
         title="My medicines"

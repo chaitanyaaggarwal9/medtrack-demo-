@@ -49,7 +49,9 @@ describe('TodayPage: no medicines / no times', () => {
     expect(
       screen.queryByRole('list', { name: 'Doses in time order' }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('main')).queryByRole('button'),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toHaveTextContent(
       /not medical advice/i,
     );
@@ -185,7 +187,9 @@ describe('TodayPage: untick (Undo)', () => {
       expect(box).not.toBeChecked();
       expect(box).toBeEnabled();
     }
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('main')).queryByRole('button'),
+    ).not.toBeInTheDocument();
     expect(screen.getAllByText('To take')).toHaveLength(3);
   });
 

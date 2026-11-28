@@ -44,15 +44,27 @@ EmptyState, Skeleton + SkeletonList, PageHeader. Tests: ui.test.tsx.
 Rules: red only for real errors. Status is never colour alone. Every
 interactive element has a visible focus ring (3 px accent outline).
 
+## Logo
+
+`LogoMark` (src/components/Logo.tsx) = public/favicon.svg: a tiny timeline,
+a filled dot (taken) and an open dot (to take), each with its dose line.
+
 ## Progress
 
 - [x] Phase 0: look and listen
 - [x] Phase 1: direction chosen (Daylight sections, one font family)
 - [x] Phase 2: tokens, components, pages moved onto them
-- [ ] Phase 3: app shell (nav, mobile menu, skip link, footer links,
-      favicon, titles, Open Graph, 404). Rename the header to "MedTrack"
-      (ask first: 2 tests check "MedTrack Demo" headings)
+- [x] Phase 3: app shell. Skip link, header with logo + nav (Today, My
+      medicines, About; aria-current), phone menu (below 768 px; Escape and
+      page change close it), footer (disclaimer + About link), per-page
+      <title> (React 19), favicon.svg, apple-touch-icon, meta description,
+      Open Graph image (public/og-image.png), styled 404 (NotFoundPage).
+      Header says "MedTrack". Still waiting for OK to rename the two tested
+      h1s ("MedTrack Demo", "About MedTrack Demo").
 - [ ] Phase 4: home page around the folding day
 - [ ] Phase 5: app pages one by one (Today: timeline, parts of the day,
       folding, "now" line; My medicines; form)
 - [ ] Phase 6: polish and proof
+      - og:image needs a full https:// address per environment
+      - Time inputs show the browser's own format (AM/PM on some devices)
+        although the legend says 24-hour

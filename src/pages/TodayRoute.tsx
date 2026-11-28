@@ -104,7 +104,7 @@ export default function TodayRoute() {
   }
 
   return (
-    <AppShell>
+    <AppShell title={"Today's checklist"}>
       <PageHeader title={"Today's checklist"} />
       {state.status === 'loading' ? (
         <>

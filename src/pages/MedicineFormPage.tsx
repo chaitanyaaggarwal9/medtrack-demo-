@@ -109,7 +109,7 @@ export default function MedicineFormPage() {
 
   if (load !== 'ready') {
     return (
-      <AppShell>
+      <AppShell title={title}>
         <PageHeader title={title} />
         {load === 'loading' ? (
           <>
@@ -137,7 +137,7 @@ export default function MedicineFormPage() {
   }
 
   return (
-    <AppShell>
+    <AppShell title={title}>
       <PageHeader
         title={title}
         description="Type everything exactly as it is written on the label or prescription. All fields are required."

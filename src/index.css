@@ -61,8 +61,7 @@
 
 @theme {
   --font-sans:
-    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui,
-    sans-serif;
+    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* Type scale: 14 / 16 / 18 (body) / 20 / 24 / 32 / 48 */
   --text-sm: 0.875rem;
