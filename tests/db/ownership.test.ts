@@ -95,18 +95,32 @@ describe.skipIf(!isDatabaseUrl(url) || process.env.APP_ENV === 'production')(
       const userRepo = createUserRepo(() => db);
       const sub = `test-sub-${crypto.randomUUID()}`;
       try {
-        const id = await userRepo.findOrCreateByGoogleSub(
+        const { id, sessionVersion } = await userRepo.findOrCreateByGoogleSub(
           sub,
           'old@example.com',
         );
+        expect(sessionVersion).toBe(0);
         const again = await userRepo.findOrCreateByGoogleSub(
           sub,
           'new@example.com',
         );
-        expect(again).toBe(id);
+        expect(again.id).toBe(id);
         expect(await userRepo.getEmail(id)).toBe('new@example.com');
         // A new user sees none of the demo users' medicines.
         expect(await medicines.list(id)).toEqual([]);
+        // Sign-out raises the version; signing in again keeps the new one.
+        await userRepo.endSessions(id);
+        expect(await userRepo.getSessionVersion(id)).toBe(1);
+        const later = await userRepo.findOrCreateByGoogleSub(
+          sub,
+          'new@example.com',
+        );
+        expect(later.sessionVersion).toBe(1);
+        expect(
+          await userRepo.getSessionVersion(
+            'a0000000-0000-4000-8000-0000000000ff',
+          ),
+        ).toBeNull();
       } finally {
         await db.delete(users).where(eq(users.googleSub, sub));
       }

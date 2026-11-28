@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { config } from '../../netlify/functions/auth.ts';
-import { requireUser } from '../../netlify/lib/auth.ts';
 import { createAuthHandler } from '../../netlify/lib/auth-handler.ts';
 import type { UserRepo } from '../../netlify/lib/repo.ts';
 import { verifySessionToken } from '../../netlify/lib/session.ts';
@@ -24,18 +23,28 @@ function setup({
     email: string;
   } | null,
   emailInDb = 'a@example.com' as string | null,
+  userExists = true,
 } = {}) {
   const verifyTurnstile = vi.fn(async () => turnstileOk);
   const verifyGoogleIdToken = vi.fn(async () => googleUser);
+  // USER_A's session version, as the users table would hold it.
+  const versions = new Map<string, number>(userExists ? [[USER_A, 0]] : []);
   const users: UserRepo = {
-    findOrCreateByGoogleSub: vi.fn(async () => USER_A),
+    findOrCreateByGoogleSub: vi.fn(async () => {
+      if (!versions.has(USER_A)) versions.set(USER_A, 0);
+      return { id: USER_A, sessionVersion: versions.get(USER_A) ?? 0 };
+    }),
     getEmail: vi.fn(async () => emailInDb),
+    getSessionVersion: vi.fn(async (id: string) => versions.get(id) ?? null),
+    endSessions: vi.fn(async (id: string) => {
+      const v = versions.get(id);
+      if (v !== undefined) versions.set(id, v + 1);
+    }),
   };
   const handler = createAuthHandler({
     verifyTurnstile,
     verifyGoogleIdToken,
     users,
-    getUserId: requireUser,
   });
   const call = (
     method: string,
@@ -61,7 +70,7 @@ function setup({
       }),
       '203.0.113.7',
     );
-  return { call, verifyTurnstile, verifyGoogleIdToken, users };
+  return { call, verifyTurnstile, verifyGoogleIdToken, users, versions };
 }
 
 const tokenFrom = (res: Response) =>
@@ -93,7 +102,10 @@ describe('/api/auth', () => {
       expect(cookie).toContain('HttpOnly');
       expect(cookie).toContain('Secure');
       expect(cookie).toContain('SameSite=Lax');
-      expect(await verifySessionToken(tokenFrom(res))).toBe(USER_A);
+      expect(await verifySessionToken(tokenFrom(res))).toEqual({
+        userId: USER_A,
+        version: 0,
+      });
       expect(res.headers.get('cache-control')).toBe('no-store');
     });
 
@@ -162,13 +174,12 @@ describe('/api/auth', () => {
       expect(res.headers.get('cache-control')).toBe('no-store');
     });
 
-    it('401 and clears the cookie when the user no longer exists', async () => {
-      const { call } = setup({ emailInDb: null });
+    it('401 when the user no longer exists', async () => {
+      const { call } = setup({ userExists: false });
       const res = await call('GET', '/api/auth/me', {
         cookie: await cookieFor(USER_A),
       });
       expect(res.status).toBe(401);
-      expect(res.headers.get('set-cookie')).toContain('Max-Age=0');
     });
   });
 
@@ -180,6 +191,41 @@ describe('/api/auth', () => {
       });
       expect(res.status).toBe(204);
       expect(res.headers.get('set-cookie')).toMatch(/^session=; .*Max-Age=0/);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+    });
+
+    it('ends the session on the server: a copied cookie stops working', async () => {
+      const { call, users } = setup();
+      const copied = await cookieFor(USER_A);
+      expect(
+        (await call('GET', '/api/auth/me', { cookie: copied })).status,
+      ).toBe(200);
+
+      await call('POST', '/api/auth/logout', { cookie: copied });
+
+      expect(users.endSessions).toHaveBeenCalledWith(USER_A);
+      expect(
+        (await call('GET', '/api/auth/me', { cookie: copied })).status,
+      ).toBe(401);
+
+      // Signing in again gives a new cookie that works.
+      const signIn = await call('POST', '/api/auth/google', { body: GOOD });
+      const fresh = `session=${tokenFrom(signIn)}`;
+      expect(
+        (await call('GET', '/api/auth/me', { cookie: fresh })).status,
+      ).toBe(200);
+      expect(
+        (await call('GET', '/api/auth/me', { cookie: copied })).status,
+      ).toBe(401);
+    });
+
+    it('a logout with a forged or old cookie changes nothing', async () => {
+      const { call, users } = setup();
+      await call('POST', '/api/auth/logout', { cookie: 'session=garbage' });
+      await call('POST', '/api/auth/logout', {
+        cookie: await cookieFor(USER_A, 7),
+      });
+      expect(users.endSessions).not.toHaveBeenCalled();
     });
 
     it('works when already signed out', async () => {

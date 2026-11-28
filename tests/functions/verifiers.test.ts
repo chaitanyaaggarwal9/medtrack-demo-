@@ -19,10 +19,19 @@ afterEach(() => {
 });
 
 describe('verifyTurnstile', () => {
-  beforeEach(() => vi.stubEnv('TURNSTILE_SECRET_KEY', 'test-turnstile-secret'));
+  beforeEach(() => {
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'test-turnstile-secret');
+    vi.stubEnv('APP_ENV', 'development');
+    vi.stubEnv('APP_URL', 'https://dev--medtrack.example');
+  });
+
+  const solvedOn = (hostname: string) => () =>
+    Response.json({ success: true, hostname });
 
   it('sends the secret, token and ip to Cloudflare and trusts success: true', async () => {
-    const fetchMock = vi.fn(async () => Response.json({ success: true }));
+    const fetchMock = vi.fn(async () =>
+      Response.json({ success: true, hostname: 'dev--medtrack.example' }),
+    );
     vi.stubGlobal('fetch', fetchMock);
     expect(await verifyTurnstile('tok', '203.0.113.7')).toBe(true);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
@@ -49,6 +58,29 @@ describe('verifyTurnstile', () => {
       vi.fn(async () => reply()),
     );
     expect(await verifyTurnstile('tok')).toBe(false);
+  });
+
+  it('returns false for a token solved on another site', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => solvedOn('evil.example')()),
+    );
+    expect(await verifyTurnstile('tok')).toBe(false);
+  });
+
+  it('skips the hostname check locally (Cloudflare test keys)', async () => {
+    vi.stubEnv('APP_ENV', 'local');
+    vi.stubEnv('APP_URL', '');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => solvedOn('example.com')()),
+    );
+    expect(await verifyTurnstile('tok')).toBe(true);
+  });
+
+  it('fails closed (500) on a live site without APP_URL', async () => {
+    vi.stubEnv('APP_URL', '');
+    await expect(verifyTurnstile('tok')).rejects.toBeInstanceOf(HttpError);
   });
 
   it('returns false when Cloudflare cannot be reached', async () => {

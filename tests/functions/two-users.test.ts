@@ -4,12 +4,11 @@
 // requireUser and REAL signed session cookies. User A must never read,
 // change or delete user B's data, even when A knows B's ids.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { requireUser } from '../../netlify/lib/auth.ts';
 import {
   createDoseLogsHandler,
   createMedicinesHandler,
 } from '../../netlify/lib/handlers.ts';
-import { cookieFor, TEST_SECRET } from './auth-helpers.ts';
+import { cookieFor, TEST_SECRET, testRequireUser } from './auth-helpers.ts';
 import {
   createFakeRepos,
   LOG_B,
@@ -31,6 +30,13 @@ afterEach(() => vi.unstubAllEnvs());
 
 function setup() {
   const fake = createFakeRepos();
+  // Both users exist and are signed in (session version 0).
+  const requireUser = testRequireUser(
+    new Map([
+      [USER_A, 0],
+      [USER_B, 0],
+    ]),
+  );
   const medicines = createMedicinesHandler({
     getUserId: requireUser,
     repo: fake.medicineRepo,

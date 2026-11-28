@@ -173,9 +173,16 @@ export function createDoseLogRepo(
 
 export type UserRepo = {
   /** The user with this Google account, created on first sign-in. */
-  findOrCreateByGoogleSub(googleSub: string, email: string): Promise<string>;
+  findOrCreateByGoogleSub(
+    googleSub: string,
+    email: string,
+  ): Promise<{ id: string; sessionVersion: number }>;
   /** The signed-in user's email, or null if the user was deleted. */
   getEmail(userId: string): Promise<string | null>;
+  /** The current session version, or null if the user was deleted. */
+  getSessionVersion(userId: string): Promise<number | null>;
+  /** Ends every session of this user (sign out). */
+  endSessions(userId: string): Promise<void>;
 };
 
 export function createUserRepo(getDb: () => Db): UserRepo {
@@ -189,9 +196,9 @@ export function createUserRepo(getDb: () => Db): UserRepo {
           target: users.googleSub,
           set: { email, updatedAt: sql`now()` },
         })
-        .returning({ id: users.id });
+        .returning({ id: users.id, sessionVersion: users.sessionVersion });
       if (!row) throw new Error('upsert returned no row');
-      return row.id;
+      return row;
     },
 
     async getEmail(userId) {
@@ -200,6 +207,24 @@ export function createUserRepo(getDb: () => Db): UserRepo {
         .from(users)
         .where(eq(users.id, userId));
       return row?.email ?? null;
+    },
+
+    async getSessionVersion(userId) {
+      const [row] = await getDb()
+        .select({ sessionVersion: users.sessionVersion })
+        .from(users)
+        .where(eq(users.id, userId));
+      return row?.sessionVersion ?? null;
+    },
+
+    async endSessions(userId) {
+      await getDb()
+        .update(users)
+        .set({
+          sessionVersion: sql`${users.sessionVersion} + 1`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(users.id, userId));
     },
   };
 }

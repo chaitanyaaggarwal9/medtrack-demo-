@@ -4,6 +4,7 @@ import {
   date,
   foreignKey,
   index,
+  integer,
   pgTable,
   text,
   time,
@@ -31,6 +32,9 @@ export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   googleSub: text('google_sub').notNull().unique(),
   email: text('email').notNull(),
+  // Goes up by one on sign-out. A session cookie only works while its
+  // version matches, so signing out ends copied cookies too.
+  sessionVersion: integer('session_version').notNull().default(0),
   ...timestamps,
 });
 

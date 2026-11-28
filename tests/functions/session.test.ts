@@ -24,13 +24,49 @@ afterEach(() => {
 });
 
 describe('session token', () => {
-  it('round-trips the user id', async () => {
-    const token = await createSessionToken(USER_A);
-    expect(await verifySessionToken(token)).toBe(USER_A);
+  it('round-trips the user id and session version', async () => {
+    const token = await createSessionToken({ userId: USER_A, version: 3 });
+    expect(await verifySessionToken(token)).toEqual({
+      userId: USER_A,
+      version: 3,
+    });
+  });
+
+  it('refuses a token signed with our secret but for something else', async () => {
+    const key = new TextEncoder().encode(TEST_SECRET);
+    const base = () =>
+      new SignJWT({ ver: 0 })
+        .setProtectedHeader({ alg: 'HS256' })
+        .setSubject(USER_A)
+        .setIssuedAt()
+        .setExpirationTime('1h');
+    const noIssuer = await base().setAudience('medtrack-session').sign(key);
+    const otherAudience = await base()
+      .setIssuer('medtrack')
+      .setAudience('password-reset')
+      .sign(key);
+    const noVersion = await new SignJWT({})
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuer('medtrack')
+      .setAudience('medtrack-session')
+      .setSubject(USER_A)
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(key);
+    const noExpiry = await new SignJWT({ ver: 0 })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuer('medtrack')
+      .setAudience('medtrack-session')
+      .setSubject(USER_A)
+      .setIssuedAt()
+      .sign(key);
+    for (const token of [noIssuer, otherAudience, noVersion, noExpiry]) {
+      expect(await verifySessionToken(token)).toBeNull();
+    }
   });
 
   it('refuses a tampered token', async () => {
-    const token = await createSessionToken(USER_A);
+    const token = await createSessionToken({ userId: USER_A, version: 0 });
     const [h, , s] = token.split('.');
     const otherPayload = Buffer.from(
       JSON.stringify({ sub: 'a0000000-0000-4000-8000-000000000002' }),
@@ -55,16 +91,19 @@ describe('session token', () => {
   });
 
   it('refuses a token whose subject is not a uuid', async () => {
-    const token = await createSessionToken('not-a-uuid');
+    const token = await createSessionToken({
+      userId: 'not-a-uuid',
+      version: 0,
+    });
     expect(await verifySessionToken(token)).toBeNull();
   });
 
   it('expires after 7 days', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-01T00:00:00Z'));
-    const token = await createSessionToken(USER_A);
+    const token = await createSessionToken({ userId: USER_A, version: 0 });
     vi.setSystemTime(new Date('2026-11-07T23:00:00Z'));
-    expect(await verifySessionToken(token)).toBe(USER_A);
+    expect(await verifySessionToken(token)).not.toBeNull();
     vi.setSystemTime(new Date('2026-11-08T00:01:00Z'));
     expect(await verifySessionToken(token)).toBeNull();
   });
@@ -73,9 +112,9 @@ describe('session token', () => {
     'fails closed when SESSION_SECRET is %j',
     async (secret) => {
       vi.stubEnv('SESSION_SECRET', secret);
-      await expect(createSessionToken(USER_A)).rejects.toBeInstanceOf(
-        HttpError,
-      );
+      await expect(
+        createSessionToken({ userId: USER_A, version: 0 }),
+      ).rejects.toBeInstanceOf(HttpError);
       await expect(verifySessionToken('x.y.z')).rejects.toBeInstanceOf(
         HttpError,
       );

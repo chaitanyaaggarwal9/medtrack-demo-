@@ -1,5 +1,10 @@
 import { HttpError } from './http.ts';
-import { readCookie, SESSION_COOKIE, verifySessionToken } from './session.ts';
+import {
+  readCookie,
+  SESSION_COOKIE,
+  verifySessionToken,
+  type Session,
+} from './session.ts';
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -25,14 +30,35 @@ export function checkSameOrigin(req: Request): void {
   }
 }
 
+/** The user's current session version, or null if the user is gone. */
+export type GetSessionVersion = (userId: string) => Promise<number | null>;
+
 /**
- * The ONLY way an API function learns who is asking: the signed session
- * cookie. No cookie, a tampered cookie or an expired one = 401.
+ * The signed-in session from the cookie, or null. A cookie only counts
+ * while its version matches the user's row: signing out raises the
+ * version, so old (or copied) cookies stop working at once.
  */
-export async function requireUser(req: Request): Promise<string> {
-  checkSameOrigin(req);
+export async function readSession(
+  req: Request,
+  getSessionVersion: GetSessionVersion,
+): Promise<Session | null> {
   const token = readCookie(req, SESSION_COOKIE);
-  const userId = token ? await verifySessionToken(token) : null;
-  if (!userId) throw new HttpError(401, 'Please sign in.');
-  return userId;
+  const session = token ? await verifySessionToken(token) : null;
+  if (!session) return null;
+  const current = await getSessionVersion(session.userId);
+  return current === session.version ? session : null;
+}
+
+/**
+ * Builds requireUser: the ONLY way an API function learns who is asking.
+ * No cookie, a tampered, expired or signed-out cookie, or a deleted user
+ * = 401.
+ */
+export function createRequireUser(getSessionVersion: GetSessionVersion) {
+  return async function requireUser(req: Request): Promise<string> {
+    checkSameOrigin(req);
+    const session = await readSession(req, getSessionVersion);
+    if (!session) throw new HttpError(401, 'Please sign in.');
+    return session.userId;
+  };
 }

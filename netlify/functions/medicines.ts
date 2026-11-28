@@ -1,5 +1,5 @@
 import type { Config } from '@netlify/functions';
-import { requireUser } from '../lib/auth.ts';
+import { requireUser } from '../lib/require-user.ts';
 import { getDb } from '../lib/db.ts';
 import { createMedicinesHandler } from '../lib/handlers.ts';
 import { createMedicineRepo } from '../lib/repo.ts';

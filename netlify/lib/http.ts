@@ -67,14 +67,26 @@ export function parseOr400<T>(schema: z.ZodType<T>, data: unknown): T {
 }
 
 /**
+ * API answers hold one person's data: never store them in any cache
+ * (shared computer, back button, proxies).
+ */
+function noStore(res: Response): Response {
+  res.headers.set('Cache-Control', 'no-store');
+  return res;
+}
+
+/**
  * Wraps a handler: expected errors become their status code; anything else
- * becomes a friendly 500. Only the error's name is logged, never messages
- * that could hold data or connection strings.
+ * becomes a friendly 500. Every answer is marked no-store. Only the
+ * error's name is logged, never messages that could hold data or
+ * connection strings.
  */
 export function withErrors<A extends unknown[]>(
   handler: (...args: A) => Promise<Response>,
 ): (...args: A) => Promise<Response> {
-  return async (...args: A) => {
+  return async (...args: A) => noStore(await run(...args));
+
+  async function run(...args: A): Promise<Response> {
     try {
       return await handler(...args);
     } catch (error) {
@@ -87,5 +99,5 @@ export function withErrors<A extends unknown[]>(
       );
       return errorResponse(500, 'Something went wrong. Please try again.');
     }
-  };
+  }
 }
