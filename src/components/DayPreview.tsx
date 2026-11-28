@@ -105,7 +105,7 @@ export default function DayPreview() {
         <div className="relative z-10 my-2 flex items-center gap-2">
           <span className="h-0.5 flex-1 bg-accent" />
           <span className="text-base font-bold text-accent tabular-nums">
-            now 15:20
+            Now 15:20
           </span>
           <span className="h-0.5 w-6 bg-accent" />
         </div>

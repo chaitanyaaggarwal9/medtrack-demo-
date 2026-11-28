@@ -380,7 +380,7 @@ export default function TodayPage({
 
       {saved && rows.length > 0 && (
         <p className="mt-10">
-          <TextLink to="/app/medicines">Manage medicines</TextLink>
+          <TextLink to="/app/medicines">Edit my medicines</TextLink>
         </p>
       )}
 

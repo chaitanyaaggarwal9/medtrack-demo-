@@ -67,7 +67,7 @@ a filled dot (taken) and an open dot (to take), each with its dose line.
       motion is on). "Does / never does" section. Removed claims about the
       overdue note and weekly view (not built). h1s renamed with OK:
       home = headline, About = "About MedTrack".
-- [ ] Phase 5: app pages one by one
+- [x] Phase 5: app pages one by one
   - [x] Today: timeline spine, parts of the day (Morning <12, Afternoon
         12-16:59, Evening 17-20:59, Night 21+; empty parts hidden), "Now
         HH:MM" line updated every minute, date line. A part already done when
@@ -80,8 +80,30 @@ a filled dot (taken) and an open dot (to take), each with its dose line.
         inline red confirm panel kept, "deleted" message as a Toast (focus
         still goes to the h1), Try again on load error, skeleton rows.
         Removed "Back to today's checklist" (the nav does it).
-  - [ ] Add/edit form
-- [ ] Phase 6: polish and proof
-      - og:image needs a full https:// address per environment
-      - Time inputs show the browser's own format (AM/PM on some devices)
-        although the legend says 24-hour
+  - [x] Add/edit form: Field components, "Times" legend + hint (dropped
+        "(24-hour)": the browser shows its own time format), part-of-day note
+        next to each time ("Evening"), focus moves to a new time and back
+        after Remove, loading skeleton.
+- [x] Phase 6: polish and proof
+      - og:image/og:url are full addresses at build time (VITE_SITE_URL from
+        APP_URL in CI; vite.config.ts absoluteOpenGraph)
+      - About page on PageHeader; "Now" capitalised in the home preview
+      - Labels: "Manage medicines" -> "Edit my medicines"; form "Loading…"
+        -> "Loading this medicine…"
+      - Checked in Chrome at 320, 375, 640 (= 200% zoom), 768, 1280 px;
+        light + dark; reduce motion (home preview starts folded)
+
+## Waiting for approval (tested text)
+
+| Where | Now | Proposed | Why |
+|---|---|---|---|
+| Home button | Get started | Open today's checklist | Says what happens; same words as the 404 page |
+| Home link | About this app | About this project | Same words as the footer link |
+| About page link | Back to home | Go to the home page | Same words as the 404 page |
+
+## Lighthouse (after merging, on the dev address)
+
+Chrome > open the dev site > right-click > Inspect > Lighthouse tab >
+Mode: Navigation, Device: Mobile, tick Performance, Accessibility, Best
+practices > Analyze page load. Repeat for /app and /app/medicines.
+Targets: Accessibility 95+, Best practices 95+, Performance 90+.
