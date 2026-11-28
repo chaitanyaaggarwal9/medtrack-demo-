@@ -172,3 +172,32 @@ describe('MedicineFormPage: edit', () => {
     );
   });
 });
+
+describe('MedicineFormPage: times', () => {
+  it('says which part of the day each time belongs to', () => {
+    mockFetch();
+    renderAt('/app/medicines/new');
+    const time = screen.getByLabelText('Time 1');
+    expect(time).not.toHaveAttribute('aria-describedby');
+    fireEvent.change(time, { target: { value: '20:00' } });
+    expect(time).toHaveAccessibleDescription('Evening');
+  });
+
+  it('moves focus to the new time, and back after removing one', async () => {
+    mockFetch();
+    renderAt('/app/medicines/new');
+    fireEvent.click(screen.getByRole('button', { name: 'Add another time' }));
+    await waitFor(() => expect(screen.getByLabelText('Time 2')).toHaveFocus());
+    fireEvent.click(screen.getByRole('button', { name: 'Remove time 2' }));
+    await waitFor(() => expect(screen.getByLabelText('Time 1')).toHaveFocus());
+    expect(screen.queryByLabelText('Time 2')).toBeNull();
+  });
+
+  it('explains the times in a hint linked to the group', () => {
+    mockFetch();
+    renderAt('/app/medicines/new');
+    expect(
+      screen.getByRole('group', { name: 'Times' }),
+    ).toHaveAccessibleDescription(/One time for each dose/);
+  });
+});

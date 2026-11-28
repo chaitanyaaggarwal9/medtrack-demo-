@@ -87,3 +87,36 @@ export function remainingMessage(remaining: number, total: number): string {
   if (remaining === 0) return `All ${total} ${noun} ticked for today.`;
   return `${remaining} of ${total} ${noun} still to take.`;
 }
+
+export type PartOfDay = 'Morning' | 'Afternoon' | 'Evening' | 'Night';
+
+/**
+ * Fixed ranges so every time has one place: Morning before 12:00,
+ * Afternoon 12:00–16:59, Evening 17:00–20:59, Night 21:00 and later.
+ */
+export function partOfDay(time: string): PartOfDay {
+  const hour = Number(time.slice(0, 2));
+  if (hour < 12) return 'Morning';
+  if (hour < 17) return 'Afternoon';
+  if (hour < 21) return 'Evening';
+  return 'Night';
+}
+
+export type DayGroup = { part: PartOfDay; rows: DoseRow[] };
+
+/** Splits time-ordered rows into parts of the day. Empty parts are left out. */
+export function groupByPartOfDay(rows: readonly DoseRow[]): DayGroup[] {
+  const groups: DayGroup[] = [];
+  for (const row of rows) {
+    const part = partOfDay(row.time);
+    const last = groups.at(-1);
+    if (last?.part === part) last.rows.push(row);
+    else groups.push({ part, rows: [row] });
+  }
+  return groups;
+}
+
+/** Milliseconds from `date` until the next whole minute. */
+export function msUntilNextMinute(date: Date): number {
+  return 60_000 - (date.getSeconds() * 1000 + date.getMilliseconds());
+}

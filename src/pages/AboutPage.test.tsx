@@ -14,7 +14,7 @@ describe('AboutPage', () => {
   it('renders the page heading', () => {
     renderAbout();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'About MedTrack Demo' }),
+      screen.getByRole('heading', { level: 1, name: 'About MedTrack' }),
     ).toBeInTheDocument();
   });
 
