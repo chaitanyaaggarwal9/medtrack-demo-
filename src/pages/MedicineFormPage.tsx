@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import AppShell from '../components/AppShell.tsx';
@@ -8,6 +9,7 @@ import { PageHeader } from '../components/ui/PageHeader.tsx';
 import { Skeleton } from '../components/ui/Skeleton.tsx';
 import { TextLink } from '../components/ui/TextLink.tsx';
 import { api, ApiError } from '../lib/api.ts';
+import { partOfDay } from '../lib/doses.ts';
 import {
   fieldErrors,
   MAX_TEXT,
@@ -16,6 +18,10 @@ import {
 } from '../lib/validation.ts';
 
 type Errors = Record<string, string>;
+
+/** Focus an element after React has drawn the change. */
+const focusSoon = (id: string) =>
+  requestAnimationFrame(() => document.getElementById(id)?.focus());
 type Load = 'loading' | 'ready' | 'not-found' | 'error';
 
 /**
@@ -114,7 +120,7 @@ export default function MedicineFormPage() {
         {load === 'loading' ? (
           <>
             <p role="status" className="mt-2 text-lg text-quiet">
-              Loading…
+              Loading this medicine…
             </p>
             <div aria-hidden="true" className="mt-8 space-y-8">
               <Skeleton className="h-20 w-full" />
@@ -183,11 +189,24 @@ export default function MedicineFormPage() {
           )}
         </Field>
 
-        <fieldset aria-describedby={errors.times ? 'times-error' : undefined}>
-          <legend className="font-semibold">Times (24-hour)</legend>
-          <ul className="mt-2 space-y-3">
+        <fieldset
+          aria-describedby={
+            ['times-hint', errors.times ? 'times-error' : '']
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+        >
+          <legend className="font-semibold">Times</legend>
+          <p id="times-hint" className="text-base text-quiet">
+            One time for each dose, as on the label. Today shows them in time
+            order.
+          </p>
+          <ul className="mt-3 space-y-4">
             {times.map((time, index) => (
-              <li key={index} className="flex flex-wrap items-end gap-3">
+              <li
+                key={index}
+                className="flex flex-wrap items-end gap-x-4 gap-y-2"
+              >
                 <div className="min-w-40 flex-1">
                   <label
                     htmlFor={`time-${index}`}
@@ -200,6 +219,7 @@ export default function MedicineFormPage() {
                     type="time"
                     value={time}
                     invalid={Boolean(errors.times)}
+                    aria-describedby={time ? `time-${index}-part` : undefined}
                     className="mt-1 tabular-nums"
                     onChange={(e) =>
                       setTimes((prev) =>
@@ -208,12 +228,21 @@ export default function MedicineFormPage() {
                     }
                   />
                 </div>
+                {/* Where this dose will sit on Today. */}
+                <p
+                  id={`time-${index}-part`}
+                  className="flex min-h-11 w-24 items-center text-base text-quiet"
+                >
+                  {/^\d{2}:\d{2}$/.test(time) ? partOfDay(time) : ''}
+                </p>
                 {times.length > 1 && (
                   <Button
                     variant="quiet"
-                    onClick={() =>
-                      setTimes((prev) => prev.filter((_, i) => i !== index))
-                    }
+                    onClick={() => {
+                      setTimes((prev) => prev.filter((_, i) => i !== index));
+                      // Keep keyboard focus nearby once this row is gone.
+                      focusSoon(`time-${Math.max(0, index - 1)}`);
+                    }}
                   >
                     Remove time {index + 1}
                   </Button>
@@ -224,9 +253,13 @@ export default function MedicineFormPage() {
           {times.length < MAX_TIMES && (
             <Button
               variant="secondary"
-              onClick={() => setTimes((prev) => [...prev, ''])}
+              onClick={() => {
+                setTimes((prev) => [...prev, '']);
+                focusSoon(`time-${times.length}`);
+              }}
               className="mt-4"
             >
+              <Plus aria-hidden="true" className="size-5" />
               Add another time
             </Button>
           )}
