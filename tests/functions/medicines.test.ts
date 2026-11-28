@@ -14,7 +14,9 @@ import {
 type Params = { id?: string };
 const BASE = 'http://localhost/api/medicines';
 
-function setup(getUserId: () => string = () => USER_A) {
+function setup(
+  getUserId: (req: Request) => Promise<string> = async () => USER_A,
+) {
   const fake = createFakeRepos();
   const handler = createMedicinesHandler({
     getUserId,
@@ -162,7 +164,7 @@ describe('/api/medicines', () => {
     expect((await call('POST', { id: MED_A }, newMedicine)).status).toBe(405);
   });
 
-  it('fails closed with a friendly 500 when the user is not set up', async () => {
+  it('fails closed with a friendly 500 when sign-in is not set up', async () => {
     const { call } = setup(() => {
       throw new HttpError(
         500,
@@ -180,7 +182,7 @@ describe('/api/medicines', () => {
     const fake = createFakeRepos();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const handler = createMedicinesHandler({
-      getUserId: () => USER_A,
+      getUserId: async () => USER_A,
       repo: {
         ...fake.medicineRepo,
         list: async () => {

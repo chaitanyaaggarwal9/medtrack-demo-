@@ -84,7 +84,6 @@ try {
     `db:seed done: ${data.users.length} users, ${data.medicines.length} medicines, ` +
       `${data.dose_logs.length} dose logs (existing rows skipped).`,
   );
-  console.log(`Demo user 1 id (use as DEMO_USER_ID): ${data.users[0]?.id}`);
 } catch (error) {
   const message = error instanceof Error ? error.message : 'unknown error';
   console.error(
