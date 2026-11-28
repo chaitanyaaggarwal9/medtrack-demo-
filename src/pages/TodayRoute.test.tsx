@@ -46,6 +46,13 @@ describe('TodayRoute (saved ticks)', () => {
     expect(
       await screen.findByText('1 of 2 doses still to take.'),
     ).toBeInTheDocument();
+    // Morning was already done when the page opened, so it starts folded.
+    expect(
+      screen.getByRole('heading', { name: 'Morning: all 1 taken' }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Show doses for morning' }),
+    );
     expect(screen.getByText('08:05')).toBeInTheDocument();
     expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
       '/api/dose-logs?date=2026-11-21',
@@ -81,8 +88,12 @@ describe('TodayRoute (saved ticks)', () => {
       on('DELETE', `/api/dose-logs/${LOG.id}`, { status: 204 }),
     );
     renderPage();
+    // Morning was already done when the page opened, so it starts folded.
     fireEvent.click(
-      await screen.findByRole('button', {
+      await screen.findByRole('button', { name: 'Show doses for morning' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
         name: /Undo tick for Medicine A at 08:00/,
       }),
     );

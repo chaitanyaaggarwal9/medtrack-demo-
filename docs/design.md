@@ -67,8 +67,16 @@ a filled dot (taken) and an open dot (to take), each with its dose line.
       motion is on). "Does / never does" section. Removed claims about the
       overdue note and weekly view (not built). h1s renamed with OK:
       home = headline, About = "About MedTrack".
-- [ ] Phase 5: app pages one by one (Today: timeline, parts of the day,
-      folding, "now" line; My medicines; form)
+- [ ] Phase 5: app pages one by one
+  - [x] Today: timeline spine, parts of the day (Morning <12, Afternoon
+        12-16:59, Evening 17-20:59, Night 21+; empty parts hidden), "Now
+        HH:MM" line updated every minute, date line. A part already done when
+        the page opened starts folded ("Morning: all 2 taken" + Show/Hide
+        doses, aria-expanded); parts finished during the visit stay open so
+        Undo keeps focus. Headings/now line are role=presentation <li>s so
+        the list still counts only doses. "To take" hidden below 640 px.
+  - [ ] My medicines
+  - [ ] Add/edit form
 - [ ] Phase 6: polish and proof
       - og:image needs a full https:// address per environment
       - Time inputs show the browser's own format (AM/PM on some devices)

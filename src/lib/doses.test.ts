@@ -2,9 +2,13 @@ import {
   buildTodayRows,
   doseKey,
   formatLocalTime,
+  groupByPartOfDay,
   localDayKey,
   msUntilNextLocalMidnight,
+  msUntilNextMinute,
+  partOfDay,
   remainingMessage,
+  type DoseRow,
   type Medicine,
 } from './doses.ts';
 
@@ -158,5 +162,56 @@ describe('msUntilNextLocalMidnight edge cases', () => {
     expect(
       msUntilNextLocalMidnight(new Date(2026, 10, 7, 23, 59, 59, 999)),
     ).toBe(1);
+  });
+});
+
+describe('partOfDay', () => {
+  it.each([
+    ['00:00', 'Morning'],
+    ['11:59', 'Morning'],
+    ['12:00', 'Afternoon'],
+    ['16:59', 'Afternoon'],
+    ['17:00', 'Evening'],
+    ['20:59', 'Evening'],
+    ['21:00', 'Night'],
+    ['23:59', 'Night'],
+  ])('%s is %s', (time, part) => {
+    expect(partOfDay(time)).toBe(part);
+  });
+});
+
+describe('groupByPartOfDay', () => {
+  const row = (time: string, name = 'M'): DoseRow => ({
+    key: `${name}-${time}`,
+    medicineId: name,
+    name,
+    dose: '1 tablet',
+    time,
+    taken: false,
+  });
+
+  it('groups time-ordered rows and leaves out empty parts', () => {
+    const groups = groupByPartOfDay([
+      row('08:00', 'A'),
+      row('08:00', 'B'),
+      row('15:30'),
+      row('22:00'),
+    ]);
+    expect(groups.map((g) => [g.part, g.rows.length])).toEqual([
+      ['Morning', 2],
+      ['Afternoon', 1],
+      ['Night', 1],
+    ]);
+  });
+
+  it('returns nothing for no rows', () => {
+    expect(groupByPartOfDay([])).toEqual([]);
+  });
+});
+
+describe('msUntilNextMinute', () => {
+  it('counts to the next whole minute', () => {
+    expect(msUntilNextMinute(new Date(2026, 0, 1, 8, 12, 45, 500))).toBe(14_500);
+    expect(msUntilNextMinute(new Date(2026, 0, 1, 8, 12, 0, 0))).toBe(60_000);
   });
 });
