@@ -75,7 +75,11 @@ a filled dot (taken) and an open dot (to take), each with its dose line.
         doses, aria-expanded); parts finished during the visit stay open so
         Undo keeps focus. Headings/now line are role=presentation <li>s so
         the list still counts only doses. "To take" hidden below 640 px.
-  - [ ] My medicines
+  - [x] My medicines: count line, one Add button, rows with Edit
+        (secondary) + Delete (quiet) on the right (stacked on phones),
+        inline red confirm panel kept, "deleted" message as a Toast (focus
+        still goes to the h1), Try again on load error, skeleton rows.
+        Removed "Back to today's checklist" (the nav does it).
   - [ ] Add/edit form
 - [ ] Phase 6: polish and proof
       - og:image needs a full https:// address per environment

@@ -211,7 +211,9 @@ describe('groupByPartOfDay', () => {
 
 describe('msUntilNextMinute', () => {
   it('counts to the next whole minute', () => {
-    expect(msUntilNextMinute(new Date(2026, 0, 1, 8, 12, 45, 500))).toBe(14_500);
+    expect(msUntilNextMinute(new Date(2026, 0, 1, 8, 12, 45, 500))).toBe(
+      14_500,
+    );
     expect(msUntilNextMinute(new Date(2026, 0, 1, 8, 12, 0, 0))).toBe(60_000);
   });
 });
