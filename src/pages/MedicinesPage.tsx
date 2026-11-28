@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Plus } from 'lucide-react';
 import AppShell from '../components/AppShell.tsx';
-import { focusRing, linkClass, secondaryButton } from '../components/styles.ts';
+import { ErrorAlert } from '../components/ui/Alert.tsx';
+import { Button, ButtonLink } from '../components/ui/Button.tsx';
+import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { PageHeader } from '../components/ui/PageHeader.tsx';
+import { Panel } from '../components/ui/Panel.tsx';
+import { SkeletonList } from '../components/ui/Skeleton.tsx';
+import { TextLink } from '../components/ui/TextLink.tsx';
 import { api } from '../lib/api.ts';
 import type { MedicineDto } from '../lib/api-types.ts';
 
@@ -63,111 +69,109 @@ export default function MedicinesPage() {
 
   return (
     <AppShell>
-      <h1
-        id="medicines-heading"
-        tabIndex={-1}
-        className={`text-3xl font-bold tracking-tight ${focusRing}`}
-      >
-        My medicines
-      </h1>
-      <p role="status" aria-live="polite" className="mt-2 text-slate-700">
+      <PageHeader
+        titleId="medicines-heading"
+        title="My medicines"
+        actions={
+          <ButtonLink to="/app/medicines/new">
+            <Plus aria-hidden="true" className="size-5" />
+            Add a medicine
+          </ButtonLink>
+        }
+      />
+      <p role="status" aria-live="polite" className="mt-2 text-quiet">
         {message}
       </p>
-      {error && (
-        <p
-          role="alert"
-          className="mt-2 rounded-lg border border-red-800 bg-red-50 p-3 font-medium text-red-900"
-        >
-          {error}
-        </p>
-      )}
+      {error && <ErrorAlert className="mt-2">{error}</ErrorAlert>}
 
-      <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-        <Link to="/app/medicines/new" className={linkClass}>
-          Add a medicine
-        </Link>
-        <Link to="/app" className={linkClass}>
-          Back to today&apos;s checklist
-        </Link>
+      <p className="mt-2">
+        <TextLink to="/app">Back to today&apos;s checklist</TextLink>
       </p>
 
       {state.status === 'loading' && (
-        <p role="status" className="mt-6 text-slate-700">
-          Loading your medicines…
-        </p>
+        <>
+          <p role="status" className="sr-only">
+            Loading your medicines…
+          </p>
+          <SkeletonList />
+        </>
       )}
       {state.status === 'error' && (
-        <p
-          role="alert"
-          className="mt-6 rounded-lg border border-red-800 bg-red-50 p-3 font-medium text-red-900"
-        >
+        <ErrorAlert className="mt-8">
           We could not load your medicines. Please reload the page.
-        </p>
+        </ErrorAlert>
       )}
       {state.status === 'ready' && state.medicines.length === 0 && (
-        <p className="mt-6 text-slate-700">You have no medicines yet.</p>
+        <div className="mt-8">
+          <EmptyState title="You have no medicines yet.">
+            Add your first one, typed exactly as on the label or prescription.
+          </EmptyState>
+        </div>
       )}
       {state.status === 'ready' && state.medicines.length > 0 && (
-        <ul className="mt-6 space-y-3" aria-label="My medicines">
+        <ul
+          className="mt-8 divide-y divide-hairline border-y border-hairline"
+          aria-label="My medicines"
+        >
           {state.medicines.map((m) => (
-            <li key={m.id} className="rounded-xl border border-slate-300 p-4">
-              <p className="font-semibold">{m.name}</p>
-              <p className="text-slate-700">{m.doseText}</p>
-              <p className="text-slate-700">Times: {m.times.join(', ')}</p>
+            <li key={m.id} className="py-5">
+              <p className="text-xl font-bold break-words">{m.name}</p>
+              <p className="text-quiet break-words">{m.doseText}</p>
+              <p className="text-quiet tabular-nums">
+                Times: {m.times.join(', ')}
+              </p>
 
               {confirmingId === m.id ? (
-                <div
+                <Panel
+                  tone="error"
                   role="group"
                   aria-label={`Confirm delete ${m.name}`}
-                  className="mt-3 rounded-lg border border-red-800 bg-red-50 p-3"
+                  className="mt-4"
                 >
-                  <p className="font-medium text-red-900">
+                  <p className="font-semibold">
                     Delete {m.name}? Its ticks will be deleted too.
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-3">
-                    <button
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <Button
                       id={`confirm-delete-${m.id}`}
-                      type="button"
-                      disabled={busy}
+                      variant="danger"
+                      loading={busy}
                       onClick={() => void remove(m)}
-                      className={`rounded-lg bg-red-800 px-4 py-2 font-semibold text-white hover:bg-red-900 disabled:opacity-60 ${focusRing}`}
                     >
                       Yes, delete
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="secondary"
                       onClick={() => {
                         setConfirmingId(null);
                         focusAfter.current = `delete-${m.id}`;
                       }}
-                      className={secondaryButton}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
-                </div>
+                </Panel>
               ) : (
                 <div className="mt-3 flex flex-wrap gap-3">
-                  <Link
+                  <ButtonLink
                     to={`/app/medicines/${m.id}/edit`}
                     aria-label={`Edit ${m.name}`}
-                    className={secondaryButton}
+                    variant="secondary"
                   >
                     Edit
-                  </Link>
-                  <button
+                  </ButtonLink>
+                  <Button
                     id={`delete-${m.id}`}
-                    type="button"
+                    variant="quiet"
                     aria-label={`Delete ${m.name}`}
                     onClick={() => {
                       setConfirmingId(m.id);
                       setMessage('');
                       focusAfter.current = `confirm-delete-${m.id}`;
                     }}
-                    className={secondaryButton}
                   >
                     Delete
-                  </button>
+                  </Button>
                 </div>
               )}
             </li>

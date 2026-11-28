@@ -1,1 +1,145 @@
 @import 'tailwindcss';
+
+/*
+ * MedTrack design tokens ("Daylight sections"). See docs/design.md.
+ * Colours live in CSS variables so dark mode can swap them; @theme inline
+ * turns them into Tailwind utilities (bg-paper, text-ink, border-line...).
+ * Contrast ratios are measured; keep docs/design.md in sync when changing.
+ */
+
+:root {
+  color-scheme: light;
+  --mt-paper: #f5f7f6;
+  --mt-surface: #ffffff;
+  --mt-ink: #1c2b2a;
+  --mt-quiet: #52615f;
+  --mt-line: #77847f;
+  --mt-hairline: #dce2e0;
+  --mt-accent: #0f5c55;
+  --mt-accent-hover: #0a4741;
+  --mt-on-accent: #ffffff;
+  --mt-taken: #1f7a4d;
+  --mt-taken-soft: #e6f2ea;
+  --mt-error: #b42318;
+  --mt-error-soft: #fcedeb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --mt-paper: #111817;
+    --mt-surface: #18211f;
+    --mt-ink: #e8eeec;
+    --mt-quiet: #a3b1ae;
+    --mt-line: #6a7874;
+    --mt-hairline: #26312f;
+    --mt-accent: #5cc8b8;
+    --mt-accent-hover: #7fd6c9;
+    --mt-on-accent: #0b1413;
+    --mt-taken: #5fd39a;
+    --mt-taken-soft: #16291f;
+    --mt-error: #f97066;
+    --mt-error-soft: #2b1715;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--mt-paper);
+  --color-surface: var(--mt-surface);
+  --color-ink: var(--mt-ink);
+  --color-quiet: var(--mt-quiet);
+  --color-line: var(--mt-line);
+  --color-hairline: var(--mt-hairline);
+  --color-accent: var(--mt-accent);
+  --color-accent-hover: var(--mt-accent-hover);
+  --color-on-accent: var(--mt-on-accent);
+  --color-taken: var(--mt-taken);
+  --color-taken-soft: var(--mt-taken-soft);
+  --color-error: var(--mt-error);
+  --color-error-soft: var(--mt-error-soft);
+}
+
+@theme {
+  --font-sans:
+    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui,
+    sans-serif;
+
+  /* Type scale: 14 / 16 / 18 (body) / 20 / 24 / 32 / 48 */
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.2;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1.1;
+
+  /* Radius by importance: controls / panels / dots */
+  --radius-control: 6px;
+  --radius-panel: 16px;
+
+  /* Shadow by importance: none in the page flow */
+  --shadow-float: 0 2px 8px rgb(16 32 30 / 0.12);
+  --shadow-dialog: 0 12px 40px rgb(16 32 30 / 0.22);
+
+  /* Motion: small, fast feedback */
+  --ease-calm: cubic-bezier(0.2, 0, 0, 1);
+  --duration-quick: 150ms;
+  --duration-calm: 200ms;
+
+  --animate-fade-in: fade-in var(--duration-calm) var(--ease-calm);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background-color: var(--color-taken-soft);
+    color: var(--color-ink);
+  }
+}
+
+/* Nothing moves when the user asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

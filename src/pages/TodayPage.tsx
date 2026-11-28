@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
-import Disclaimer from '../components/Disclaimer.tsx';
+import { Check } from 'lucide-react';
+import AppShell from '../components/AppShell.tsx';
+import { ErrorAlert } from '../components/ui/Alert.tsx';
+import { Badge } from '../components/ui/Badge.tsx';
+import { Button } from '../components/ui/Button.tsx';
+import { Checkbox } from '../components/ui/Checkbox.tsx';
+import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { PageHeader } from '../components/ui/PageHeader.tsx';
+import { TextLink } from '../components/ui/TextLink.tsx';
 import { mockMedicines } from '../mocks/medicines.ts';
 import {
   buildTodayRows,
@@ -29,9 +36,6 @@ type TodayPageProps = {
 };
 
 const EMPTY_TICKS: ReadonlyMap<string, string> = new Map();
-
-const focusRing =
-  'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-teal-700';
 
 export default function TodayPage({
   medicines = mockMedicines,
@@ -133,132 +137,110 @@ export default function TodayPage({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-slate-900">
-      <header className="border-b border-slate-200 px-4 py-4 sm:px-6">
-        <Link
-          to="/"
-          className={`font-semibold text-teal-800 underline-offset-4 hover:underline ${focusRing}`}
-        >
-          MedTrack Demo
-        </Link>
-      </header>
+    <AppShell>
+      <PageHeader
+        title={"Today's checklist"}
+        description={
+          <p role="status" aria-live="polite">
+            {remainingMessage(remaining, rows.length)}
+          </p>
+        }
+      />
+      {/* Separate live region for tick / undo confirmations. */}
+      <p aria-live="polite" className="sr-only" data-testid="announcer">
+        {announcement}
+      </p>
+      {saveError && <ErrorAlert className="mt-6">{saveError}</ErrorAlert>}
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Today&apos;s checklist
-        </h1>
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-2 text-lg text-slate-700"
-        >
-          {remainingMessage(remaining, rows.length)}
-        </p>
-        {/* Separate live region for tick / undo confirmations. */}
-        <p aria-live="polite" className="sr-only" data-testid="announcer">
-          {announcement}
-        </p>
-        {saveError && (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg border border-red-800 bg-red-50 p-3 font-medium text-red-900"
+      {rows.length === 0 ? (
+        <div className="mt-8">
+          <EmptyState
+            title="Nothing to take today"
+            action={<TextLink to="/app/medicines/new">Add a medicine</TextLink>}
           >
-            {saveError}
-          </p>
-        )}
-
-        {rows.length === 0 ? (
-          <p className="mt-6">
-            <Link
-              to="/app/medicines/new"
-              className={`font-semibold text-teal-800 underline underline-offset-4 ${focusRing}`}
-            >
-              Add a medicine
-            </Link>
-          </p>
-        ) : (
-          <ul className="mt-6 space-y-3" aria-label="Doses in time order">
-            {rows.map((row) => {
-              const inputId = `dose-${row.key}`;
-              return (
-                <li
-                  key={row.key}
-                  className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border p-4 ${
-                    row.taken
-                      ? 'border-teal-700 bg-teal-50'
-                      : 'border-slate-300 bg-white'
-                  }`}
+            Add your medicines exactly as written on the label, and they will
+            show here in time order.
+          </EmptyState>
+        </div>
+      ) : (
+        <ul
+          className="mt-8 divide-y divide-hairline border-y border-hairline"
+          aria-label="Doses in time order"
+        >
+          {rows.map((row) => {
+            const inputId = `dose-${row.key}`;
+            return (
+              <li
+                key={row.key}
+                className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 py-4"
+              >
+                <Checkbox
+                  id={inputId}
+                  checked={row.taken}
+                  // Once ticked, only Undo can remove the tick.
+                  disabled={row.taken}
+                  onChange={() => tick(row)}
+                />
+                <label
+                  htmlFor={inputId}
+                  className={`flex min-w-0 flex-1 items-baseline gap-4 ${row.taken ? '' : 'cursor-pointer'}`}
                 >
-                  <input
-                    id={inputId}
-                    type="checkbox"
-                    checked={row.taken}
-                    // Once ticked, only Undo can remove the tick.
-                    disabled={row.taken}
-                    onChange={() => tick(row)}
-                    className={`size-6 shrink-0 cursor-pointer accent-teal-700 disabled:cursor-default ${focusRing}`}
-                  />
-                  <label
-                    htmlFor={inputId}
-                    className={`flex flex-1 items-center gap-4 ${row.taken ? '' : 'cursor-pointer'}`}
+                  <time
+                    dateTime={row.time}
+                    className="w-14 shrink-0 text-xl font-bold tabular-nums"
                   >
-                    <time
-                      dateTime={row.time}
-                      className="w-14 shrink-0 font-mono text-lg font-semibold"
+                    {row.time}
+                  </time>
+                  <span className="min-w-0">
+                    <span
+                      data-dose-name
+                      className="block font-bold break-words"
                     >
-                      {row.time}
-                    </time>
-                    <span>
-                      <span className="block font-semibold">{row.name}</span>
-                      <span className="block text-slate-700">{row.dose}</span>
+                      {row.name}
                     </span>
-                  </label>
-                  {row.taken ? (
-                    <span className="flex items-center gap-3">
-                      <span className="text-sm font-medium text-teal-900">
-                        Taken at{' '}
-                        <time dateTime={row.takenAt}>{row.takenAt}</time>
-                      </span>
-                      <button
-                        id={`undo-${row.key}`}
-                        type="button"
-                        onClick={() => undo(row)}
-                        aria-label={`Undo tick for ${row.name} at ${row.time}`}
-                        className={`rounded-md border border-teal-800 bg-white px-3 py-1 text-sm font-semibold text-teal-900 hover:bg-teal-100 ${focusRing}`}
-                      >
-                        Undo
-                      </button>
+                    <span className="block text-quiet break-words">
+                      {row.dose}
                     </span>
-                  ) : (
-                    <span className="text-sm font-medium text-slate-700">
-                      To take
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                  </span>
+                </label>
+                {row.taken ? (
+                  <span className="flex items-center gap-2">
+                    <Badge
+                      tone="taken"
+                      icon={<Check aria-hidden="true" className="size-4" />}
+                    >
+                      Taken at <time dateTime={row.takenAt}>{row.takenAt}</time>
+                    </Badge>
+                    <Button
+                      id={`undo-${row.key}`}
+                      variant="quiet"
+                      size="sm"
+                      onClick={() => undo(row)}
+                      aria-label={`Undo tick for ${row.name} at ${row.time}`}
+                    >
+                      Undo
+                    </Button>
+                  </span>
+                ) : (
+                  <Badge>To take</Badge>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-        {saved && rows.length > 0 && (
-          <p className="mt-6">
-            <Link
-              to="/app/medicines"
-              className={`font-semibold text-teal-800 underline underline-offset-4 ${focusRing}`}
-            >
-              Manage medicines
-            </Link>
-          </p>
-        )}
-
-        <p className="mt-6 text-sm text-slate-700">
-          {saved
-            ? 'Demo data only. Ticks are saved for the demo user.'
-            : 'Sample data only. Ticks are not saved yet and reset when you reload the page.'}
+      {saved && rows.length > 0 && (
+        <p className="mt-8">
+          <TextLink to="/app/medicines">Manage medicines</TextLink>
         </p>
-      </main>
+      )}
 
-      <Disclaimer />
-    </div>
+      <p className="mt-6 text-base text-quiet">
+        {saved
+          ? 'Demo data only. Ticks are saved for the demo user.'
+          : 'Sample data only. Ticks are not saved yet and reset when you reload the page.'}
+      </p>
+    </AppShell>
   );
 }

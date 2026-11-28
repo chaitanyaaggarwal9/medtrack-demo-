@@ -1,0 +1,58 @@
+# MedTrack design notes
+
+Direction: **Daylight sections**. One timeline runs from morning to night,
+split into parts of the day like a pillbox (Morning, Afternoon, Evening,
+Night). When a part of the day is all taken, it folds into one calm line.
+Feel: calm, steady, kind. Light and dark mode follow the device setting.
+
+**The one memorable thing:** the day folds up as you go. By evening you see
+"all taken" lines, then the "now" line, then the doses still to take.
+
+## Tokens (src/index.css, Tailwind v4 `@theme`)
+
+| Token | Light | Dark | Use | Contrast (light / dark) |
+|---|---|---|---|---|
+| paper | #F5F7F6 | #111817 | page | |
+| surface | #FFFFFF | #18211F | raised areas, inputs | |
+| ink | #1C2B2A | #E8EEEC | text | 13.7 / 15.3 on paper |
+| quiet | #52615F | #A3B1AE | secondary text | 6.0 / 8.1 on paper |
+| line | #77847F | #6A7874 | input and checkbox borders | 3.6 / 3.9 (needs 3) |
+| hairline | #DCE2E0 | #26312F | dividers only (decorative) | |
+| accent | #0F5C55 | #5CC8B8 | actions, links, focus ring, "now" | button text 7.8 / 9.3 |
+| taken | #1F7A4D | #5FD39A | taken doses (always with icon + words) | 4.9 / 9.7 on paper, 4.6 / 8.2 on taken-soft |
+| error | #B42318 | #F97066 | real errors only | 6.1 / 6.5 on paper |
+
+- Font: Atkinson Hyperlegible Next (self-hosted, @fontsource-variable), for
+  everything. Times use `tabular-nums`.
+- Type scale: 14 / 16 / 18 (body) / 20 / 24 / 32 / 48 px. Sentence case.
+- Spacing: Tailwind's 4 px steps; mostly 8 / 16 / 24 / 40 / 64.
+- Radius: `rounded-control` 6 px (inputs, buttons), `rounded-panel` 16 px
+  (folded sections, dialogs, toasts), full (dots, badges).
+- Shadow: none in the page flow; `shadow-float` (toast, menu),
+  `shadow-dialog`.
+- Motion: 150 ms (`--duration-quick`) and 200 ms (`--duration-calm`), eased.
+  Everything stops when "reduce motion" is on.
+- Icons: lucide-react only, always `aria-hidden="true"` when decorative.
+
+## Components (src/components/ui)
+
+Button (primary, secondary, quiet, danger; md/sm, both 44 px tall; loading),
+ButtonLink, TextLink, Field + Input + Select + FieldError, Checkbox, Panel
+(plain/taken/error), Badge, ErrorAlert, Dialog (native `<dialog>`), Toast,
+EmptyState, Skeleton + SkeletonList, PageHeader. Tests: ui.test.tsx.
+
+Rules: red only for real errors. Status is never colour alone. Every
+interactive element has a visible focus ring (3 px accent outline).
+
+## Progress
+
+- [x] Phase 0: look and listen
+- [x] Phase 1: direction chosen (Daylight sections, one font family)
+- [x] Phase 2: tokens, components, pages moved onto them
+- [ ] Phase 3: app shell (nav, mobile menu, skip link, footer links,
+      favicon, titles, Open Graph, 404). Rename the header to "MedTrack"
+      (ask first: 2 tests check "MedTrack Demo" headings)
+- [ ] Phase 4: home page around the folding day
+- [ ] Phase 5: app pages one by one (Today: timeline, parts of the day,
+      folding, "now" line; My medicines; form)
+- [ ] Phase 6: polish and proof

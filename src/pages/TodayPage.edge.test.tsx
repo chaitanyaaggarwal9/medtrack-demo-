@@ -238,7 +238,7 @@ describe('TodayPage: names and text', () => {
       { id: '4', name: 'Apricot', dose: '1', times: ['08:00'] },
     ]);
     const names = rows().map(
-      (li) => li.querySelector('span.font-semibold')?.textContent,
+      (li) => li.querySelector('[data-dose-name]')?.textContent,
     );
     expect(names).toEqual(['apple', 'Apricot', 'banana', 'Cherry']);
   });

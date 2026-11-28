@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import AppShell from '../components/AppShell.tsx';
-import {
-  focusRing,
-  linkClass,
-  primaryButton,
-  secondaryButton,
-} from '../components/styles.ts';
+import { ErrorAlert } from '../components/ui/Alert.tsx';
+import { Button } from '../components/ui/Button.tsx';
+import { Field, FieldError, Input } from '../components/ui/Field.tsx';
+import { PageHeader } from '../components/ui/PageHeader.tsx';
+import { Skeleton } from '../components/ui/Skeleton.tsx';
+import { TextLink } from '../components/ui/TextLink.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import {
   fieldErrors,
@@ -17,9 +17,6 @@ import {
 
 type Errors = Record<string, string>;
 type Load = 'loading' | 'ready' | 'not-found' | 'error';
-
-const inputClass = `mt-1 block w-full rounded-lg border border-slate-500 px-3 py-2 text-lg ${focusRing}`;
-const invalidClass = 'border-red-800 border-2';
 
 /**
  * /app/medicines/new and /app/medicines/:id/edit.
@@ -113,160 +110,136 @@ export default function MedicineFormPage() {
   if (load !== 'ready') {
     return (
       <AppShell>
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+        <PageHeader title={title} />
         {load === 'loading' ? (
-          <p role="status" className="mt-2 text-lg text-slate-700">
-            Loading…
-          </p>
+          <>
+            <p role="status" className="mt-2 text-lg text-quiet">
+              Loading…
+            </p>
+            <div aria-hidden="true" className="mt-8 space-y-8">
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-20 w-2/3" />
+            </div>
+          </>
         ) : (
-          <p role="alert" className="mt-2 text-lg text-slate-700">
+          <ErrorAlert className="mt-6">
             {load === 'not-found'
               ? 'We could not find that medicine.'
               : 'We could not load this medicine. Please reload the page.'}
-          </p>
+          </ErrorAlert>
         )}
         <p className="mt-6">
-          <Link to="/app/medicines" className={linkClass}>
-            Back to my medicines
-          </Link>
+          <TextLink to="/app/medicines">Back to my medicines</TextLink>
         </p>
       </AppShell>
     );
   }
 
-  const describedBy = (field: string, hint?: string) =>
-    [hint, errors[field] ? `${field}-error` : undefined]
-      .filter(Boolean)
-      .join(' ') || undefined;
-
   return (
     <AppShell>
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      <p className="mt-2 text-slate-700">
-        Type everything exactly as it is written on the label or prescription.
-        All fields are required.
-      </p>
+      <PageHeader
+        title={title}
+        description="Type everything exactly as it is written on the label or prescription. All fields are required."
+      />
 
       {errors.form && (
-        <p
-          id="form-error"
-          role="alert"
-          tabIndex={-1}
-          className="mt-4 rounded-lg border border-red-800 bg-red-50 p-3 font-medium text-red-900"
-        >
+        <ErrorAlert id="form-error" tabIndex={-1} className="mt-6">
           {errors.form}
-        </p>
+        </ErrorAlert>
       )}
 
       <form
         noValidate
         onSubmit={(e) => void onSubmit(e)}
-        className="mt-6 space-y-6"
+        className="mt-8 max-w-lg space-y-8"
       >
-        <div>
-          <label htmlFor="name" className="block font-semibold">
-            Medicine name
-          </label>
-          <input
-            id="name"
-            value={name}
-            maxLength={MAX_TEXT}
-            autoComplete="off"
-            onChange={(e) => setName(e.target.value)}
-            aria-invalid={errors.name ? true : undefined}
-            aria-describedby={describedBy('name')}
-            className={`${inputClass} ${errors.name ? invalidClass : ''}`}
-          />
-          {errors.name && (
-            <p id="name-error" className="mt-1 font-medium text-red-900">
-              {errors.name}
-            </p>
+        <Field id="name" label="Medicine name" error={errors.name}>
+          {(aria) => (
+            <Input
+              {...aria}
+              value={name}
+              maxLength={MAX_TEXT}
+              autoComplete="off"
+              onChange={(e) => setName(e.target.value)}
+            />
           )}
-        </div>
+        </Field>
 
-        <div>
-          <label htmlFor="doseText" className="block font-semibold">
-            Dose
-          </label>
-          <p id="doseText-hint" className="text-sm text-slate-700">
-            For example: 1 tablet
-          </p>
-          <input
-            id="doseText"
-            value={doseText}
-            maxLength={MAX_TEXT}
-            autoComplete="off"
-            onChange={(e) => setDoseText(e.target.value)}
-            aria-invalid={errors.doseText ? true : undefined}
-            aria-describedby={describedBy('doseText', 'doseText-hint')}
-            className={`${inputClass} ${errors.doseText ? invalidClass : ''}`}
-          />
-          {errors.doseText && (
-            <p id="doseText-error" className="mt-1 font-medium text-red-900">
-              {errors.doseText}
-            </p>
+        <Field
+          id="doseText"
+          label="Dose"
+          hint="For example: 1 tablet"
+          error={errors.doseText}
+        >
+          {(aria) => (
+            <Input
+              {...aria}
+              value={doseText}
+              maxLength={MAX_TEXT}
+              autoComplete="off"
+              onChange={(e) => setDoseText(e.target.value)}
+            />
           )}
-        </div>
+        </Field>
 
         <fieldset aria-describedby={errors.times ? 'times-error' : undefined}>
           <legend className="font-semibold">Times (24-hour)</legend>
-          <ul className="mt-1 space-y-2">
+          <ul className="mt-2 space-y-3">
             {times.map((time, index) => (
-              <li key={index} className="flex items-end gap-3">
-                <div className="flex-1">
-                  <label htmlFor={`time-${index}`} className="block text-sm">
+              <li key={index} className="flex flex-wrap items-end gap-3">
+                <div className="min-w-40 flex-1">
+                  <label
+                    htmlFor={`time-${index}`}
+                    className="block text-base text-quiet"
+                  >
                     Time {index + 1}
                   </label>
-                  <input
+                  <Input
                     id={`time-${index}`}
                     type="time"
                     value={time}
+                    invalid={Boolean(errors.times)}
+                    className="mt-1 tabular-nums"
                     onChange={(e) =>
                       setTimes((prev) =>
                         prev.map((t, i) => (i === index ? e.target.value : t)),
                       )
                     }
-                    aria-invalid={errors.times ? true : undefined}
-                    className={`${inputClass} ${errors.times ? invalidClass : ''}`}
                   />
                 </div>
                 {times.length > 1 && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="quiet"
                     onClick={() =>
                       setTimes((prev) => prev.filter((_, i) => i !== index))
                     }
-                    className={secondaryButton}
                   >
                     Remove time {index + 1}
-                  </button>
+                  </Button>
                 )}
               </li>
             ))}
           </ul>
           {times.length < MAX_TIMES && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => setTimes((prev) => [...prev, ''])}
-              className={`mt-3 ${secondaryButton}`}
+              className="mt-4"
             >
               Add another time
-            </button>
+            </Button>
           )}
           {errors.times && (
-            <p id="times-error" className="mt-1 font-medium text-red-900">
-              {errors.times}
-            </p>
+            <FieldError id="times-error">{errors.times}</FieldError>
           )}
         </fieldset>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <button type="submit" disabled={saving} className={primaryButton}>
-            {saving ? 'Saving…' : 'Save medicine'}
-          </button>
-          <Link to="/app/medicines" className={linkClass}>
-            Cancel
-          </Link>
+        <div className="flex flex-wrap items-center gap-6">
+          <Button type="submit" loading={saving} loadingText="Saving…">
+            Save medicine
+          </Button>
+          <TextLink to="/app/medicines">Cancel</TextLink>
         </div>
       </form>
     </AppShell>
