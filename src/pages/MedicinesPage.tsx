@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AppShell from '../components/AppShell.tsx';
-import { focusRing, linkClass, secondaryButton } from '../components/styles.ts';
+import { ErrorAlert } from '../components/ui/Alert.tsx';
+import { Button, ButtonLink } from '../components/ui/Button.tsx';
+import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { PageHeader } from '../components/ui/PageHeader.tsx';
+import { Panel } from '../components/ui/Panel.tsx';
+import { SkeletonList } from '../components/ui/Skeleton.tsx';
+import { Toast } from '../components/ui/Toast.tsx';
 import { api } from '../lib/api.ts';
 import type { MedicineDto } from '../lib/api-types.ts';
 
@@ -17,7 +23,9 @@ export default function MedicinesPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const focusAfter = useRef<string | null>(null);
+  const clearMessage = useCallback(() => setMessage(''), []);
 
   useEffect(() => {
     let active = true;
@@ -28,7 +36,7 @@ export default function MedicinesPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   // Keep keyboard focus in a sensible place after confirm / cancel / delete.
   useEffect(() => {
@@ -61,114 +69,133 @@ export default function MedicinesPage() {
     }
   }
 
-  return (
-    <AppShell>
-      <h1
-        id="medicines-heading"
-        tabIndex={-1}
-        className={`text-3xl font-bold tracking-tight ${focusRing}`}
-      >
-        My medicines
-      </h1>
-      <p role="status" aria-live="polite" className="mt-2 text-slate-700">
-        {message}
-      </p>
-      {error && (
-        <p
-          role="alert"
-          className="mt-2 rounded-lg border border-red-800 bg-red-50 p-3 font-medium text-red-900"
-        >
-          {error}
-        </p>
-      )}
+  const count =
+    state.status === 'ready' && state.medicines.length > 0
+      ? `${state.medicines.length} ${state.medicines.length === 1 ? 'medicine' : 'medicines'}, typed exactly as on the label.`
+      : undefined;
 
-      <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-        <Link to="/app/medicines/new" className={linkClass}>
-          Add a medicine
-        </Link>
-        <Link to="/app" className={linkClass}>
-          Back to today&apos;s checklist
-        </Link>
-      </p>
+  return (
+    <AppShell title="My medicines">
+      <PageHeader
+        titleId="medicines-heading"
+        title="My medicines"
+        description={count}
+        actions={
+          <ButtonLink to="/app/medicines/new">
+            <Plus aria-hidden="true" className="size-5" />
+            Add a medicine
+          </ButtonLink>
+        }
+      />
+      <Toast message={message} onDismiss={clearMessage} />
+      {error && <ErrorAlert className="mt-6">{error}</ErrorAlert>}
 
       {state.status === 'loading' && (
-        <p role="status" className="mt-6 text-slate-700">
-          Loading your medicines…
-        </p>
+        <>
+          <p role="status" className="sr-only">
+            Loading your medicines…
+          </p>
+          <SkeletonList withBox={false} />
+        </>
       )}
       {state.status === 'error' && (
-        <p
-          role="alert"
-          className="mt-6 rounded-lg border border-red-800 bg-red-50 p-3 font-medium text-red-900"
-        >
-          We could not load your medicines. Please reload the page.
-        </p>
+        <div className="mt-8">
+          <ErrorAlert>
+            We could not load your medicines. Please check your connection and
+            try again.
+          </ErrorAlert>
+          <Button
+            variant="secondary"
+            className="mt-4"
+            onClick={() => {
+              setState({ status: 'loading' });
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
       )}
       {state.status === 'ready' && state.medicines.length === 0 && (
-        <p className="mt-6 text-slate-700">You have no medicines yet.</p>
+        <div className="mt-10">
+          <EmptyState title="You have no medicines yet.">
+            Add your first one with the button above, typed exactly as on the
+            label or prescription.
+          </EmptyState>
+        </div>
       )}
       {state.status === 'ready' && state.medicines.length > 0 && (
-        <ul className="mt-6 space-y-3" aria-label="My medicines">
+        <ul
+          className="mt-10 divide-y divide-hairline border-y border-hairline"
+          aria-label="My medicines"
+        >
           {state.medicines.map((m) => (
-            <li key={m.id} className="rounded-xl border border-slate-300 p-4">
-              <p className="font-semibold">{m.name}</p>
-              <p className="text-slate-700">{m.doseText}</p>
-              <p className="text-slate-700">Times: {m.times.join(', ')}</p>
+            <li key={m.id} className="py-6">
+              <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+                <div className="min-w-0 flex-1 basis-64">
+                  <p className="text-xl font-bold break-words">{m.name}</p>
+                  <p className="mt-1 break-words">{m.doseText}</p>
+                  <p className="mt-1 text-quiet tabular-nums">
+                    Times: {m.times.join(', ')}
+                  </p>
+                </div>
 
-              {confirmingId === m.id ? (
-                <div
+                {confirmingId !== m.id && (
+                  <div className="flex flex-wrap gap-3">
+                    <ButtonLink
+                      to={`/app/medicines/${m.id}/edit`}
+                      aria-label={`Edit ${m.name}`}
+                      variant="secondary"
+                    >
+                      Edit
+                    </ButtonLink>
+                    <Button
+                      id={`delete-${m.id}`}
+                      variant="quiet"
+                      aria-label={`Delete ${m.name}`}
+                      onClick={() => {
+                        setConfirmingId(m.id);
+                        setMessage('');
+                        focusAfter.current = `confirm-delete-${m.id}`;
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {confirmingId === m.id && (
+                <Panel
+                  tone="error"
                   role="group"
                   aria-label={`Confirm delete ${m.name}`}
-                  className="mt-3 rounded-lg border border-red-800 bg-red-50 p-3"
+                  className="mt-4 animate-fade-in"
                 >
-                  <p className="font-medium text-red-900">
+                  <p className="font-semibold">
                     Delete {m.name}? Its ticks will be deleted too.
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-3">
-                    <button
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Button
                       id={`confirm-delete-${m.id}`}
-                      type="button"
-                      disabled={busy}
+                      variant="danger"
+                      loading={busy}
+                      loadingText="Deleting…"
                       onClick={() => void remove(m)}
-                      className={`rounded-lg bg-red-800 px-4 py-2 font-semibold text-white hover:bg-red-900 disabled:opacity-60 ${focusRing}`}
                     >
                       Yes, delete
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="secondary"
                       onClick={() => {
                         setConfirmingId(null);
                         focusAfter.current = `delete-${m.id}`;
                       }}
-                      className={secondaryButton}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
-                </div>
-              ) : (
-                <div className="mt-3 flex flex-wrap gap-3">
-                  <Link
-                    to={`/app/medicines/${m.id}/edit`}
-                    aria-label={`Edit ${m.name}`}
-                    className={secondaryButton}
-                  >
-                    Edit
-                  </Link>
-                  <button
-                    id={`delete-${m.id}`}
-                    type="button"
-                    aria-label={`Delete ${m.name}`}
-                    onClick={() => {
-                      setConfirmingId(m.id);
-                      setMessage('');
-                      focusAfter.current = `confirm-delete-${m.id}`;
-                    }}
-                    className={secondaryButton}
-                  >
-                    Delete
-                  </button>
-                </div>
+                </Panel>
               )}
             </li>
           ))}

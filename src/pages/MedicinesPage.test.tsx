@@ -110,4 +110,65 @@ describe('MedicinesPage', () => {
       'We could not load your medicines.',
     );
   });
+
+  it('says how many medicines there are, with one Add button', async () => {
+    mockFetch(on('GET', '/api/medicines', { status: 200, body: [A, D] }));
+    renderPage();
+    expect(
+      await screen.findByText('2 medicines, typed exactly as on the label.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('link', { name: 'Add a medicine' }),
+    ).toHaveLength(1);
+  });
+
+  it('shows a designed empty state', async () => {
+    mockFetch(on('GET', '/api/medicines', { status: 200, body: [] }));
+    renderPage();
+    expect(
+      await screen.findByText('You have no medicines yet.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'My medicines' })).toBeNull();
+  });
+
+  it('after a load error, Try again loads the list', async () => {
+    let calls = 0;
+    mockFetch((url, init) => {
+      if (
+        !url.startsWith('/api/medicines') ||
+        (init?.method ?? 'GET') !== 'GET'
+      )
+        return undefined;
+      calls += 1;
+      return calls === 1
+        ? { status: 500, body: { error: 'x' } }
+        : { status: 200, body: [A] };
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Medicine A')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('after deleting, focus goes to the heading and the message can be closed', async () => {
+    mockFetch(
+      on('GET', '/api/medicines', { status: 200, body: [A, D] }),
+      on('DELETE', `/api/medicines/${A.id}`, { status: 204 }),
+    );
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Delete Medicine A' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
+    expect(
+      await screen.findByText('Medicine A was deleted.'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'My medicines' }),
+      ).toHaveFocus(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Close message' }));
+    expect(screen.queryByText('Medicine A was deleted.')).toBeNull();
+  });
 });

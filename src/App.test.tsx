@@ -10,7 +10,10 @@ describe('App', () => {
       </MemoryRouter>,
     );
     expect(
-      screen.getByRole('heading', { level: 1, name: 'MedTrack Demo' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: "Know what you've taken today, and what's still to take.",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -33,7 +36,7 @@ describe('App', () => {
     );
     fireEvent.click(screen.getByRole('link', { name: 'About this app' }));
     expect(
-      screen.getByRole('heading', { level: 1, name: 'About MedTrack Demo' }),
+      screen.getByRole('heading', { level: 1, name: 'About MedTrack' }),
     ).toBeInTheDocument();
   });
 

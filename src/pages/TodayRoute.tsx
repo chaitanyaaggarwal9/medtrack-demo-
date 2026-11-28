@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AppShell from '../components/AppShell.tsx';
-import { secondaryButton } from '../components/styles.ts';
+import { ErrorAlert } from '../components/ui/Alert.tsx';
+import { Button } from '../components/ui/Button.tsx';
+import { PageHeader } from '../components/ui/PageHeader.tsx';
+import { SkeletonList } from '../components/ui/Skeleton.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import type { MedicineDto } from '../lib/api-types.ts';
 import {
@@ -101,33 +104,31 @@ export default function TodayRoute() {
   }
 
   return (
-    <AppShell>
-      <h1 className="text-3xl font-bold tracking-tight">
-        Today&apos;s checklist
-      </h1>
+    <AppShell title={"Today's checklist"}>
+      <PageHeader title={"Today's checklist"} />
       {state.status === 'loading' ? (
-        <p role="status" className="mt-2 text-lg text-slate-700">
-          Loading your medicines…
-        </p>
+        <>
+          <p role="status" className="mt-2 text-lg text-quiet">
+            Loading your medicines…
+          </p>
+          <SkeletonList />
+        </>
       ) : (
-        <div className="mt-4">
-          <p
-            role="alert"
-            className="rounded-lg border border-red-800 bg-red-50 p-3 font-medium text-red-900"
-          >
+        <div className="mt-6">
+          <ErrorAlert>
             We could not load your medicines. Please check your connection and
             try again.
-          </p>
-          <button
-            type="button"
+          </ErrorAlert>
+          <Button
+            variant="secondary"
             onClick={() => {
               setState({ status: 'loading' });
               setAttempt((n) => n + 1);
             }}
-            className={`mt-4 ${secondaryButton}`}
+            className="mt-4"
           >
             Try again
-          </button>
+          </Button>
         </div>
       )}
     </AppShell>
