@@ -19,6 +19,9 @@ export type DoseLogDto = {
   takenAt: string;
 };
 
+/** GET /api/auth/me and POST /api/auth/google. */
+export type SessionDto = { email: string };
+
 export type ApiErrorBody = {
   error: string;
   /** Per-field messages for form errors (400). */

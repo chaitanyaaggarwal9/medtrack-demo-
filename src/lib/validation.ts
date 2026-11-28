@@ -77,3 +77,13 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+/** POST /api/auth/google: the Google ID token and the Turnstile token. */
+export const googleSignInSchema = z.strictObject({
+  credential: z.string().min(1, 'Sign in with Google first.').max(4096),
+  turnstileToken: z
+    .string()
+    .min(1, 'Please complete the check that you are a person.')
+    .max(2048),
+});
+export type GoogleSignIn = z.infer<typeof googleSignInSchema>;
