@@ -123,6 +123,21 @@ describe('/api/medicines', () => {
     expect((await call('PATCH', { id: MED_A }, {})).status).toBe(400);
   });
 
+  it('PATCH with an empty name: 400 with a safe message, and nothing changes', async () => {
+    const { call } = setup();
+    for (const name of ['', '   ']) {
+      const res = await call('PATCH', { id: MED_A }, { name });
+      expect(res.status).toBe(400);
+      const body = await readBody(res);
+      expect(body.error).toBe('Please check the highlighted fields.');
+      expect(body.fields).toEqual({ name: 'Enter the medicine name.' });
+    }
+    // The medicine still has its old name.
+    expect((await readBody(await call('GET', { id: MED_A }))).name).toBe(
+      'Medicine A',
+    );
+  });
+
   it('DELETE /:id deletes my medicine: 204, then 404', async () => {
     const { call } = setup();
     const res = await call('DELETE', { id: MED_A });
