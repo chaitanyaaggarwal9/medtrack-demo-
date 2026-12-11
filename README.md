@@ -62,8 +62,10 @@ Secrets live only in GitHub (Settings → Secrets and variables → Actions), ne
 
 ## Run it locally
 
-1. Copy `.env.example` to `.env` and fill in `DATABASE_URL` (from Neon) and
-   `DEMO_USER_ID=a0000000-0000-4000-8000-000000000001`. Never commit `.env`.
+1. Copy `.env.example` to `.env` and fill in `DATABASE_URL` (from Neon),
+   `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` (the same public client id),
+   `SESSION_SECRET` (`npm run make-secret`) and `APP_ENV=local`. Keep the
+   Cloudflare Turnstile test keys from `.env.example`. Never commit `.env`.
 2. Then:
 
 ```bash

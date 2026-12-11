@@ -1,4 +1,9 @@
-import type { ApiErrorBody, DoseLogDto, MedicineDto } from './api-types.ts';
+import type {
+  ApiErrorBody,
+  DoseLogDto,
+  MedicineDto,
+  SessionDto,
+} from './api-types.ts';
 import type {
   DoseLogInput,
   MedicineInput,
@@ -21,11 +26,23 @@ export class ApiError extends Error {
   }
 }
 
+let onUnauthorized: (() => void) | undefined;
+
+/**
+ * Called when a data request answers 401 (the session ended): the
+ * AuthProvider uses it to mark the user signed out, which sends them to
+ * the login page.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | undefined) {
+  onUnauthorized = handler;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
       ...init,
+      credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
@@ -45,6 +62,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     // Not JSON (e.g. the API is not running): handled below.
   }
+  if (res.status === 401 && !path.startsWith('/api/auth/')) {
+    onUnauthorized?.();
+  }
   if (!res.ok) {
     const err = (body ?? {}) as Partial<ApiErrorBody>;
     throw new ApiError(
@@ -59,6 +79,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const json = (data: unknown) => JSON.stringify(data);
 
 export const api = {
+  me: () => request<SessionDto>('/api/auth/me'),
+  signIn: (credential: string, turnstileToken: string) =>
+    request<SessionDto>('/api/auth/google', {
+      method: 'POST',
+      body: json({ credential, turnstileToken }),
+    }),
+  signOut: () => request<void>('/api/auth/logout', { method: 'POST' }),
+
   listMedicines: () => request<MedicineDto[]>('/api/medicines'),
   getMedicine: (id: string) =>
     request<MedicineDto>(`/api/medicines/${encodeURIComponent(id)}`),

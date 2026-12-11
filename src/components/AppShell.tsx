@@ -1,8 +1,10 @@
 import { Menu, X } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { useAuth } from '../lib/auth-context.ts';
 import Disclaimer from './Disclaimer.tsx';
 import { LogoMark } from './Logo.tsx';
+import { ErrorAlert } from './ui/Alert.tsx';
 import { cx, focusRing } from './ui/cx.ts';
 
 export const APP_NAME = 'MedTrack';
@@ -47,6 +49,22 @@ export default function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const { pathname } = useLocation();
+  const auth = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+
+  async function signOut() {
+    if (!auth) return;
+    setSigningOut(true);
+    setSignOutFailed(false);
+    try {
+      await auth.signOut(); // also goes to the home page
+    } catch {
+      setSignOutFailed(true);
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   // Close the phone menu when the page changes.
   const [lastPath, setLastPath] = useState(pathname);
@@ -134,10 +152,40 @@ export default function AppShell({
                   </NavLink>
                 </li>
               ))}
+              {auth?.status === 'signedIn' && (
+                <li className="flex flex-wrap items-center gap-x-3 md:ml-4 md:border-l md:border-hairline md:pl-4">
+                  <span
+                    className="max-w-48 truncate text-quiet"
+                    title={auth.email}
+                  >
+                    <span className="sr-only">Signed in as </span>
+                    <span>{auth.email}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    disabled={signingOut}
+                    className={cx(
+                      'inline-flex min-h-11 items-center rounded-control px-3 font-semibold text-quiet hover:text-ink disabled:cursor-not-allowed',
+                      focusRing,
+                    )}
+                  >
+                    {signingOut ? 'Signing out…' : 'Sign out'}
+                  </button>
+                </li>
+              )}
             </ul>
           </nav>
         </div>
       </header>
+
+      {signOutFailed && (
+        <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6">
+          <ErrorAlert>
+            We could not sign you out. Check your connection and try again.
+          </ErrorAlert>
+        </div>
+      )}
 
       <main
         id="main"

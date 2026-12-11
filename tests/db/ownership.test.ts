@@ -5,9 +5,12 @@
 // (for example in CI). Run with: npm run test:db
 import { afterAll, describe, expect, it } from 'vitest';
 import { createDb, isDatabaseUrl } from '../../netlify/lib/db.ts';
+import { eq } from 'drizzle-orm';
+import { users } from '../../src/db/schema.ts';
 import {
   createDoseLogRepo,
   createMedicineRepo,
+  createUserRepo,
 } from '../../netlify/lib/repo.ts';
 
 const url = process.env.DATABASE_URL;
@@ -86,6 +89,41 @@ describe.skipIf(!isDatabaseUrl(url) || process.env.APP_ENV === 'production')(
 
       expect(await medicines.remove(USER_1, med.id)).toBe(true);
       created.pop();
+    });
+
+    it('finds or creates a user by Google sub, keeping one row per account', async () => {
+      const userRepo = createUserRepo(() => db);
+      const sub = `test-sub-${crypto.randomUUID()}`;
+      try {
+        const { id, sessionVersion } = await userRepo.findOrCreateByGoogleSub(
+          sub,
+          'old@example.com',
+        );
+        expect(sessionVersion).toBe(0);
+        const again = await userRepo.findOrCreateByGoogleSub(
+          sub,
+          'new@example.com',
+        );
+        expect(again.id).toBe(id);
+        expect(await userRepo.getEmail(id)).toBe('new@example.com');
+        // A new user sees none of the demo users' medicines.
+        expect(await medicines.list(id)).toEqual([]);
+        // Sign-out raises the version; signing in again keeps the new one.
+        await userRepo.endSessions(id);
+        expect(await userRepo.getSessionVersion(id)).toBe(1);
+        const later = await userRepo.findOrCreateByGoogleSub(
+          sub,
+          'new@example.com',
+        );
+        expect(later.sessionVersion).toBe(1);
+        expect(
+          await userRepo.getSessionVersion(
+            'a0000000-0000-4000-8000-0000000000ff',
+          ),
+        ).toBeNull();
+      } finally {
+        await db.delete(users).where(eq(users.googleSub, sub));
+      }
     });
   },
 );

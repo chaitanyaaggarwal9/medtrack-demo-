@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { doseLogs, medicines } from '../../src/db/schema.ts';
+import { doseLogs, medicines, users } from '../../src/db/schema.ts';
 import type { DoseLogDto, MedicineDto } from '../../src/lib/api-types.ts';
 import type {
   DoseLogInput,
@@ -167,6 +167,64 @@ export function createDoseLogRepo(
         .where(and(eq(doseLogs.id, id), eq(doseLogs.userId, userId)))
         .returning({ id: doseLogs.id });
       return rows.length > 0;
+    },
+  };
+}
+
+export type UserRepo = {
+  /** The user with this Google account, created on first sign-in. */
+  findOrCreateByGoogleSub(
+    googleSub: string,
+    email: string,
+  ): Promise<{ id: string; sessionVersion: number }>;
+  /** The signed-in user's email, or null if the user was deleted. */
+  getEmail(userId: string): Promise<string | null>;
+  /** The current session version, or null if the user was deleted. */
+  getSessionVersion(userId: string): Promise<number | null>;
+  /** Ends every session of this user (sign out). */
+  endSessions(userId: string): Promise<void>;
+};
+
+export function createUserRepo(getDb: () => Db): UserRepo {
+  return {
+    async findOrCreateByGoogleSub(googleSub, email) {
+      // One statement: safe when two sign-ins arrive at the same moment.
+      const [row] = await getDb()
+        .insert(users)
+        .values({ googleSub, email })
+        .onConflictDoUpdate({
+          target: users.googleSub,
+          set: { email, updatedAt: sql`now()` },
+        })
+        .returning({ id: users.id, sessionVersion: users.sessionVersion });
+      if (!row) throw new Error('upsert returned no row');
+      return row;
+    },
+
+    async getEmail(userId) {
+      const [row] = await getDb()
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, userId));
+      return row?.email ?? null;
+    },
+
+    async getSessionVersion(userId) {
+      const [row] = await getDb()
+        .select({ sessionVersion: users.sessionVersion })
+        .from(users)
+        .where(eq(users.id, userId));
+      return row?.sessionVersion ?? null;
+    },
+
+    async endSessions(userId) {
+      await getDb()
+        .update(users)
+        .set({
+          sessionVersion: sql`${users.sessionVersion} + 1`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(users.id, userId));
     },
   };
 }

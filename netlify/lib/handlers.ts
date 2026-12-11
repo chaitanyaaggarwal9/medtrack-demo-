@@ -16,9 +16,10 @@ import type { DoseLogRepo, MedicineRepo } from './repo.ts';
 
 /**
  * The API logic, separate from Netlify and the database so it can be tested
- * with fake repos. `getUserId` is the only way to learn who is asking.
+ * with fake repos. `getUserId` (requireUser in production) is the only way
+ * to learn who is asking; it throws a 401 when nobody is signed in.
  */
-type Deps<R> = { getUserId: () => string; repo: R };
+type Deps<R> = { getUserId: (req: Request) => Promise<string>; repo: R };
 
 const NOT_FOUND = 'We could not find that medicine.';
 const NOT_FOUND_TICK = 'We could not find that tick.';
@@ -48,7 +49,7 @@ export function createMedicinesHandler({
   repo,
 }: Deps<MedicineRepo>) {
   return withErrors(async (req: Request) => {
-    const userId = getUserId();
+    const userId = await getUserId(req);
     const id = idFromPath(req, '/api/medicines', NOT_FOUND);
 
     if (id === undefined) {
@@ -82,7 +83,7 @@ export function createMedicinesHandler({
 /** /api/dose-logs and /api/dose-logs/:id */
 export function createDoseLogsHandler({ getUserId, repo }: Deps<DoseLogRepo>) {
   return withErrors(async (req: Request) => {
-    const userId = getUserId();
+    const userId = await getUserId(req);
     const id = idFromPath(req, '/api/dose-logs', NOT_FOUND_TICK);
 
     if (id === undefined) {

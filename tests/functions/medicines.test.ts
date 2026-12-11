@@ -14,7 +14,9 @@ import {
 type Params = { id?: string };
 const BASE = 'http://localhost/api/medicines';
 
-function setup(getUserId: () => string = () => USER_A) {
+function setup(
+  getUserId: (req: Request) => Promise<string> = async () => USER_A,
+) {
   const fake = createFakeRepos();
   const handler = createMedicinesHandler({
     getUserId,
@@ -121,6 +123,21 @@ describe('/api/medicines', () => {
     expect((await call('PATCH', { id: MED_A }, {})).status).toBe(400);
   });
 
+  it('PATCH with an empty name: 400 with a safe message, and nothing changes', async () => {
+    const { call } = setup();
+    for (const name of ['', '   ']) {
+      const res = await call('PATCH', { id: MED_A }, { name });
+      expect(res.status).toBe(400);
+      const body = await readBody(res);
+      expect(body.error).toBe('Please check the highlighted fields.');
+      expect(body.fields).toEqual({ name: 'Enter the medicine name.' });
+    }
+    // The medicine still has its old name.
+    expect((await readBody(await call('GET', { id: MED_A }))).name).toBe(
+      'Medicine A',
+    );
+  });
+
   it('DELETE /:id deletes my medicine: 204, then 404', async () => {
     const { call } = setup();
     const res = await call('DELETE', { id: MED_A });
@@ -162,7 +179,7 @@ describe('/api/medicines', () => {
     expect((await call('POST', { id: MED_A }, newMedicine)).status).toBe(405);
   });
 
-  it('fails closed with a friendly 500 when the user is not set up', async () => {
+  it('fails closed with a friendly 500 when sign-in is not set up', async () => {
     const { call } = setup(() => {
       throw new HttpError(
         500,
@@ -180,7 +197,7 @@ describe('/api/medicines', () => {
     const fake = createFakeRepos();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const handler = createMedicinesHandler({
-      getUserId: () => USER_A,
+      getUserId: async () => USER_A,
       repo: {
         ...fake.medicineRepo,
         list: async () => {

@@ -17,7 +17,7 @@ const BASE = 'http://localhost/api/dose-logs';
 function setup() {
   const fake = createFakeRepos();
   const handler = createDoseLogsHandler({
-    getUserId: () => USER_A,
+    getUserId: async () => USER_A,
     repo: fake.doseLogRepo,
   });
   const call = (

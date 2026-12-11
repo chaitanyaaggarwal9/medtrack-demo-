@@ -27,7 +27,7 @@ This is a learning project. It must NEVER store real patient data. It does not d
 - npm run db:generate / npm run db:migrate Drizzle migrations
 - npm run db:seed load docs/demo-data.json (fake data; refuses in production)
 - npm run test:db real-database ownership tests (needs DATABASE_URL)
-- Until sign-in: every API request acts as DEMO_USER_ID via getCurrentUserId() in netlify/lib/current-user.ts
+- Sign-in: every protected function gets the user from requireUser() in netlify/lib/auth.ts (signed session cookie)
 
 ## Rules (always follow)
 
